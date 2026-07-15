@@ -771,7 +771,10 @@ let selectedColor = COLORS[0];
 
 // ─── CONFIG ───────────────────────────────────────────
 function getConfig() {
-  return { url: localStorage.getItem('cb_url') || '', key: localStorage.getItem('cb_key') || '' };
+  return {
+    url: 'https://oljnfpkcwleriaujrkgf.supabase.co',
+    key: 'sb_publishable_mLT5pRBKR4MW-PhzQHLtGg_iqmg4CFP'
+  };
 }
 
 function saveConfig() {
@@ -803,10 +806,6 @@ function saveConfig2() {
 // ─── INIT ────────────────────────────────────────────
 async function init() {
   const { url, key } = getConfig();
-  if (!url || !key) {
-    document.getElementById('setup-banner').style.display = 'block';
-    return;
-  }
   try {
     sb = supabase.createClient(url, key);
     document.getElementById('app-header').style.display = 'block';
@@ -816,7 +815,7 @@ async function init() {
     setupRealtime();
   } catch(e) {
     console.error(e);
-    document.getElementById('setup-banner').style.display = 'block';
+    alert('Verbinding mislukt. Controleer de Supabase instellingen.');
   }
 }
 
