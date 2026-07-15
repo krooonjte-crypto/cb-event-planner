@@ -592,9 +592,10 @@
 <div class="overlay" id="modal-task">
   <div class="modal">
     <div class="modal-hd">
-      <h3>Taak toevoegen</h3>
+      <h3 id="modal-task-title">Taak toevoegen</h3>
       <button class="modal-close" onclick="closeModal('modal-task')"><i class="fas fa-times"></i></button>
     </div>
+    <input type="hidden" id="task-id">
     <input type="hidden" id="task-act-id">
     <div class="form-group" id="task-act-row">
       <label>Activiteit</label>
@@ -609,12 +610,16 @@
       <select id="task-who"><option value="">— niemand —</option></select>
     </div>
     <div class="form-group">
+      <label>Extra personen</label>
+      <div id="task-co-members" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;min-height:24px;"></div>
+    </div>
+    <div class="form-group">
       <label>Notities</label>
       <textarea id="task-notes" placeholder="Extra info..."></textarea>
     </div>
     <div class="modal-ft">
       <button class="btn btn-secondary" onclick="closeModal('modal-task')">Annuleren</button>
-      <button class="btn btn-primary" onclick="saveTask()"><i class="fas fa-plus"></i> Toevoegen</button>
+      <button class="btn btn-primary" id="task-save-btn" onclick="saveTask()"><i class="fas fa-plus"></i> Toevoegen</button>
     </div>
   </div>
 </div>
@@ -623,9 +628,10 @@
 <div class="overlay" id="modal-material">
   <div class="modal">
     <div class="modal-hd">
-      <h3>Materiaal toevoegen</h3>
+      <h3 id="modal-mat-title">Materiaal toevoegen</h3>
       <button class="modal-close" onclick="closeModal('modal-material')"><i class="fas fa-times"></i></button>
     </div>
+    <input type="hidden" id="mat-id">
     <input type="hidden" id="mat-act-id">
     <div class="form-group" id="mat-act-row">
       <label>Activiteit</label>
@@ -646,12 +652,26 @@
       </div>
     </div>
     <div class="form-group">
+      <label>Extra personen</label>
+      <div id="mat-co-members" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;min-height:24px;"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Kosten (€) — optioneel</label>
+        <input type="number" id="mat-cost" min="0" step="0.01" placeholder="0.00">
+      </div>
+      <div class="form-group">
+        <label>Betaald door</label>
+        <select id="mat-cost-paid-by"><option value="">— niemand —</option></select>
+      </div>
+    </div>
+    <div class="form-group">
       <label>Notities</label>
       <textarea id="mat-notes" placeholder="Extra info..."></textarea>
     </div>
     <div class="modal-ft">
       <button class="btn btn-secondary" onclick="closeModal('modal-material')">Annuleren</button>
-      <button class="btn btn-primary" onclick="saveMaterial()"><i class="fas fa-plus"></i> Toevoegen</button>
+      <button class="btn btn-primary" id="mat-save-btn" onclick="saveMaterial()"><i class="fas fa-plus"></i> Toevoegen</button>
     </div>
   </div>
 </div>
@@ -984,6 +1004,25 @@ function activityName(id) {
   const a = state.activities.find(a => a.id === id);
   return a ? a.name : '';
 }
+function allPeople(mainId, coIds) {
+  const ids = [mainId, ...(coIds || [])].filter(Boolean);
+  return ids.length ? ids.map(memberName).join(', ') : '—';
+}
+function renderCoCheckboxes(containerId, excludeId, selectedIds) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = state.members
+    .filter(m => m.id !== excludeId)
+    .map(m => {
+      const checked = (selectedIds || []).includes(m.id);
+      return `<label style="display:flex;align-items:center;gap:5px;font-size:0.82rem;cursor:pointer;background:rgba(255,255,255,.05);padding:4px 8px;border-radius:6px;">
+        <input type="checkbox" value="${m.id}" ${checked ? 'checked' : ''} style="width:auto;"> ${esc(m.name)}
+      </label>`;
+    }).join('');
+}
+function getCoIds(containerId) {
+  return [...document.querySelectorAll(`#${containerId} input[type=checkbox]:checked`)].map(c => c.value);
+}
 function getRegistration(memberId) {
   return state.registrations.find(r => r.member_id === memberId) || null;
 }
@@ -1188,8 +1227,10 @@ function renderActBody(a, myTasks, myMats) {
       : myTasks.map(t => `
           <div class="task-item">
             <div class="task-cb ${t.is_done?'done':''}" onclick="toggleTask('${t.id}',${!t.is_done})">${t.is_done?'✓':''}</div>
-            <div class="task-text ${t.is_done?'done':''}">${esc(t.description)}</div>
-            <div class="task-who">${memberName(t.responsible_id)}</div>
+            <div class="task-text ${t.is_done?'done':''}">${esc(t.description)}
+              <div class="text-xs text-muted">${allPeople(t.responsible_id, t.co_responsible_ids)}</div>
+            </div>
+            <button class="task-del" onclick="openTaskModal('${a.id}',${JSON.stringify(t).replace(/"/g,'&quot;')})" style="opacity:1;color:var(--muted)"><i class="fas fa-pen"></i></button>
             <button class="task-del" onclick="deleteTask('${t.id}')"><i class="fas fa-times"></i></button>
           </div>
         `).join('')
@@ -1201,9 +1242,10 @@ function renderActBody(a, myTasks, myMats) {
           <div class="mat-item">
             <div class="mat-cb ${m.is_ready?'done':''}" onclick="toggleMaterial('${m.id}',${!m.is_ready})">${m.is_ready?'✓':''}</div>
             <div class="mat-info">
-              <div class="mat-name ${m.is_ready?'done':''}">${esc(m.name)} ${m.quantity?`<span class="tag">${esc(m.quantity)}</span>`:''}  </div>
-              <div class="mat-detail">Neemt mee: ${memberName(m.bring_by_id)}</div>
+              <div class="mat-name ${m.is_ready?'done':''}">${esc(m.name)} ${m.quantity?`<span class="tag">${esc(m.quantity)}</span>`:''}${m.cost?`<span class="tag" style="color:var(--accent2)">${fmtAmount(m.cost)}</span>`:''}</div>
+              <div class="mat-detail">Neemt mee: ${allPeople(m.bring_by_id, m.co_bring_by_ids)}</div>
             </div>
+            <button class="mat-del" onclick="openMatModal('${a.id}',${JSON.stringify(m).replace(/"/g,'&quot;')})" style="opacity:1;color:var(--muted)"><i class="fas fa-pen"></i></button>
             <button class="mat-del" onclick="deleteMaterial('${m.id}')"><i class="fas fa-times"></i></button>
           </div>
         `).join('')
@@ -1412,7 +1454,8 @@ function renderTasks() {
               <div class="task-text ${t.is_done?'done':''}">${esc(t.description)}
                 ${t.notes?`<div class="text-xs text-muted">${esc(t.notes)}</div>`:''}
               </div>
-              <div class="task-who">${memberName(t.responsible_id)}</div>
+              <div class="task-who">${allPeople(t.responsible_id, t.co_responsible_ids)}</div>
+              <button class="task-del" onclick="openTaskModal(null,${JSON.stringify(t).replace(/"/g,'&quot;')})" style="opacity:1;color:var(--muted)"><i class="fas fa-pen"></i></button>
               <button class="task-del" onclick="deleteTask('${t.id}')"><i class="fas fa-times"></i></button>
             </div>
           `).join('')}
@@ -1423,42 +1466,56 @@ function renderTasks() {
   document.getElementById('tasks-overview').innerHTML = html;
 }
 
-function openTaskModal(activityId) {
-  document.getElementById('task-act-id').value = activityId || '';
-  document.getElementById('task-desc').value = '';
-  document.getElementById('task-notes').value = '';
+function openTaskModal(activityId, task) {
+  const editing = !!task;
+  document.getElementById('task-id').value      = task ? task.id : '';
+  document.getElementById('task-act-id').value  = activityId || (task ? task.activity_id : '') || '';
+  document.getElementById('task-desc').value    = task ? task.description : '';
+  document.getElementById('task-notes').value   = task ? (task.notes || '') : '';
+  document.getElementById('modal-task-title').textContent = editing ? 'Taak bewerken' : 'Taak toevoegen';
+  document.getElementById('task-save-btn').innerHTML = editing
+    ? '<i class="fas fa-save"></i> Opslaan' : '<i class="fas fa-plus"></i> Toevoegen';
   populateMemberSelects();
-  document.getElementById('task-who').value = '';
+  document.getElementById('task-who').value = task ? (task.responsible_id || '') : '';
+  renderCoCheckboxes('task-co-members', task?.responsible_id, task?.co_responsible_ids);
   const actRow = document.getElementById('task-act-row');
   const actSelect = document.getElementById('task-act-select');
-  if (activityId) {
+  if (activityId || (task && task.activity_id)) {
     actRow.style.display = 'none';
   } else {
     actRow.style.display = 'block';
     actSelect.innerHTML = '<option value="">— geen activiteit —</option>' +
       state.activities.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
   }
+  document.getElementById('task-who').addEventListener('change', function() {
+    renderCoCheckboxes('task-co-members', this.value, getCoIds('task-co-members'));
+  }, { once: true });
   openModal('modal-task');
 }
 
 async function saveTask() {
   const desc = document.getElementById('task-desc').value.trim();
   if (!desc) return toast('Omschrijving is verplicht', 'error');
-  const actId = document.getElementById('task-act-id').value ||
-                document.getElementById('task-act-select').value || null;
-  const res = await sb.from('tasks').insert({
-    event_id:       state.currentEvent.id,
-    activity_id:    actId,
-    description:    desc,
-    responsible_id: document.getElementById('task-who').value || null,
-    notes:          document.getElementById('task-notes').value.trim() || null,
-  });
+  const taskId = document.getElementById('task-id').value;
+  const actId  = document.getElementById('task-act-id').value ||
+                 document.getElementById('task-act-select').value || null;
+  const data = {
+    event_id:            state.currentEvent.id,
+    activity_id:         actId,
+    description:         desc,
+    responsible_id:      document.getElementById('task-who').value || null,
+    co_responsible_ids:  getCoIds('task-co-members'),
+    notes:               document.getElementById('task-notes').value.trim() || null,
+  };
+  const res = taskId
+    ? await sb.from('tasks').update(data).eq('id', taskId)
+    : await sb.from('tasks').insert(data);
   if (res.error) return toast('Fout: ' + res.error.message, 'error');
   closeModal('modal-task');
   await loadEventData(state.currentEvent.id);
   renderActivities();
   renderTasks();
-  toast('Taak toegevoegd!');
+  toast(taskId ? 'Taak bijgewerkt!' : 'Taak toegevoegd!');
 }
 
 async function toggleTask(id, done) {
@@ -1538,12 +1595,13 @@ function renderMaterials() {
             <div class="mat-item">
               <div class="mat-cb ${m.is_ready?'done':''}" onclick="toggleMaterial('${m.id}',${!m.is_ready})">${m.is_ready?'✓':''}</div>
               <div class="mat-info">
-                <div class="mat-name ${m.is_ready?'done':''}">${esc(m.name)} ${m.quantity?`<span class="tag">${esc(m.quantity)}</span>`:''}  </div>
+                <div class="mat-name ${m.is_ready?'done':''}">${esc(m.name)} ${m.quantity?`<span class="tag">${esc(m.quantity)}</span>`:''}${m.cost?`<span class="tag" style="color:var(--accent2)">${fmtAmount(m.cost)}</span>`:''}</div>
                 <div class="mat-detail">
-                  Neemt mee: <strong>${memberName(m.bring_by_id)}</strong>
+                  Neemt mee: <strong>${allPeople(m.bring_by_id, m.co_bring_by_ids)}</strong>
                   ${m.notes?` · ${esc(m.notes)}`:''}
                 </div>
               </div>
+              <button class="mat-del" onclick="openMatModal(null,${JSON.stringify(m).replace(/"/g,'&quot;')})" style="opacity:1;color:var(--muted)"><i class="fas fa-pen"></i></button>
               <button class="mat-del" onclick="deleteMaterial('${m.id}')"><i class="fas fa-times"></i></button>
             </div>
           `).join('')}
@@ -1554,43 +1612,66 @@ function renderMaterials() {
   document.getElementById('materials-overview').innerHTML = html;
 }
 
-function openMatModal(activityId) {
-  document.getElementById('mat-act-id').value = activityId || '';
-  document.getElementById('mat-name').value = '';
-  document.getElementById('mat-qty').value = '';
-  document.getElementById('mat-notes').value = '';
+function openMatModal(activityId, mat) {
+  const editing = !!mat;
+  document.getElementById('mat-id').value      = mat ? mat.id : '';
+  document.getElementById('mat-act-id').value  = activityId || (mat ? mat.activity_id : '') || '';
+  document.getElementById('mat-name').value    = mat ? mat.name : '';
+  document.getElementById('mat-qty').value     = mat ? (mat.quantity || '') : '';
+  document.getElementById('mat-notes').value   = mat ? (mat.notes || '') : '';
+  document.getElementById('mat-cost').value    = mat && mat.cost ? mat.cost : '';
+  document.getElementById('modal-mat-title').textContent = editing ? 'Materiaal bewerken' : 'Materiaal toevoegen';
+  document.getElementById('mat-save-btn').innerHTML = editing
+    ? '<i class="fas fa-save"></i> Opslaan' : '<i class="fas fa-plus"></i> Toevoegen';
   populateMemberSelects();
-  document.getElementById('mat-who').value = '';
+  const matWho = document.getElementById('mat-who');
+  matWho.value = mat ? (mat.bring_by_id || '') : '';
+  const costPaidBy = document.getElementById('mat-cost-paid-by');
+  costPaidBy.innerHTML = '<option value="">— niemand —</option>' +
+    state.members.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  costPaidBy.value = mat ? (mat.cost_paid_by || '') : '';
+  renderCoCheckboxes('mat-co-members', mat?.bring_by_id, mat?.co_bring_by_ids);
   const actRow = document.getElementById('mat-act-row');
   const actSelect = document.getElementById('mat-act-select');
-  if (activityId) {
+  if (activityId || (mat && mat.activity_id)) {
     actRow.style.display = 'none';
   } else {
     actRow.style.display = 'block';
     actSelect.innerHTML = '<option value="">— geen activiteit —</option>' +
       state.activities.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
   }
+  matWho.addEventListener('change', function() {
+    renderCoCheckboxes('mat-co-members', this.value, getCoIds('mat-co-members'));
+  }, { once: true });
   openModal('modal-material');
 }
 
 async function saveMaterial() {
   const name = document.getElementById('mat-name').value.trim();
   if (!name) return toast('Item naam is verplicht', 'error');
-  const res = await sb.from('materials').insert({
-    event_id:    state.currentEvent.id,
-    activity_id: document.getElementById('mat-act-id').value ||
-                 document.getElementById('mat-act-select').value || null,
+  const matId = document.getElementById('mat-id').value;
+  const cost  = parseFloat(document.getElementById('mat-cost').value) || null;
+  const data = {
+    event_id:         state.currentEvent.id,
+    activity_id:      document.getElementById('mat-act-id').value ||
+                      document.getElementById('mat-act-select').value || null,
     name,
-    quantity:    document.getElementById('mat-qty').value.trim() || null,
-    bring_by_id: document.getElementById('mat-who').value || null,
-    notes:       document.getElementById('mat-notes').value.trim() || null,
-  });
+    quantity:         document.getElementById('mat-qty').value.trim() || null,
+    bring_by_id:      document.getElementById('mat-who').value || null,
+    co_bring_by_ids:  getCoIds('mat-co-members'),
+    cost,
+    cost_paid_by:     cost ? (document.getElementById('mat-cost-paid-by').value || null) : null,
+    notes:            document.getElementById('mat-notes').value.trim() || null,
+  };
+  const res = matId
+    ? await sb.from('materials').update(data).eq('id', matId)
+    : await sb.from('materials').insert(data);
   if (res.error) return toast('Fout: ' + res.error.message, 'error');
   closeModal('modal-material');
   await loadEventData(state.currentEvent.id);
   renderActivities();
   renderMaterials();
-  toast('Materiaal toegevoegd!');
+  toast(matId ? 'Materiaal bijgewerkt!' : 'Materiaal toegevoegd!');
 }
 
 async function toggleMaterial(id, ready) {
@@ -1763,7 +1844,13 @@ async function deleteMember(id) {
 function renderBudget() {
   populateMemberSelects();
   const exps = state.expenses;
-  const total = exps.reduce((s,e) => s + parseFloat(e.amount||0), 0);
+
+  // Materiaalkosten: materialen met een kostprijs worden als impliciete uitgave meegenomen
+  const matCosts = state.materials.filter(m => parseFloat(m.cost||0) > 0 && m.cost_paid_by);
+
+  const expTotal = exps.reduce((s,e) => s + parseFloat(e.amount||0), 0);
+  const matTotal = matCosts.reduce((s,m) => s + parseFloat(m.cost||0), 0);
+  const total = expTotal + matTotal;
   const persons = totalPersons();
   const perPerson = persons > 0 ? total / persons : 0;
 
@@ -1777,10 +1864,27 @@ function renderBudget() {
           : 'Geen deelnemers aangemeld'}
       </div>
     </div>
+    ${matTotal > 0 ? `<div style="text-align:center;font-size:0.8rem;opacity:.75;margin-top:-8px;">
+      Uitgaven: ${fmtAmount(expTotal)} · Materiaalkosten: ${fmtAmount(matTotal)}
+    </div>` : ''}
   `;
 
   // Expense list
-  document.getElementById('expense-list').innerHTML = exps.length === 0
+  const matRows = matCosts.map(m => `
+    <div class="exp-item" style="border-left:3px solid var(--accent2);padding-left:10px;">
+      <div class="exp-info">
+        <div class="exp-desc"><i class="fas fa-box" style="margin-right:6px;opacity:.7;"></i>${esc(m.name)}${m.quantity?' ('+esc(m.quantity)+')':''}</div>
+        <div class="exp-meta">
+          <i class="fas fa-box cat-materiaal"></i>
+          Materiaal · Betaald door: <strong>${memberName(m.cost_paid_by)}</strong>
+        </div>
+      </div>
+      <div class="exp-amount">${fmtAmount(m.cost)}</div>
+      <span style="width:28px;display:inline-block;"></span>
+    </div>
+  `).join('');
+
+  document.getElementById('expense-list').innerHTML = (exps.length === 0 && matCosts.length === 0)
     ? '<div class="empty"><i class="fas fa-receipt"></i><p>Nog geen uitgaven</p></div>'
     : exps.map(e => `
         <div class="exp-item">
@@ -1795,13 +1899,18 @@ function renderBudget() {
           <div class="exp-amount">${fmtAmount(e.amount)}</div>
           <button class="exp-del" onclick="deleteExpense('${e.id}')"><i class="fas fa-times"></i></button>
         </div>
-      `).join('');
+      `).join('') + (matCosts.length > 0 ? `
+        <div style="font-size:0.75rem;font-weight:600;opacity:.65;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 6px;">Materiaalkosten</div>
+        ${matRows}` : '');
 
-  // Settlement
+  // Settlement — inclusief materiaalkosten
   const balances = {};
   state.members.forEach(m => { balances[m.id] = 0; });
   exps.forEach(e => {
     if (e.paid_by_id) balances[e.paid_by_id] = (balances[e.paid_by_id]||0) + parseFloat(e.amount||0);
+  });
+  matCosts.forEach(m => {
+    if (m.cost_paid_by) balances[m.cost_paid_by] = (balances[m.cost_paid_by]||0) + parseFloat(m.cost||0);
   });
   const fair = total / (state.members.length || 1);
   const settlements = [];
@@ -1832,23 +1941,26 @@ function renderBudget() {
         </div>
       `).join('');
 
-  // Category breakdown
+  // Category breakdown — materiaalkosten als eigen categorie
   const catTotals = {};
   exps.forEach(e => {
     const c = e.category || 'overig';
     catTotals[c] = (catTotals[c]||0) + parseFloat(e.amount||0);
   });
+  if (matTotal > 0) {
+    catTotals['materiaal'] = (catTotals['materiaal']||0) + matTotal;
+  }
   document.getElementById('category-breakdown').innerHTML = Object.keys(catTotals).length === 0
     ? '<div class="text-sm text-muted">Geen data</div>'
     : Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).map(([cat,amt]) => `
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
           <span class="text-sm flex-center">
-            <i class="fas ${CAT_ICONS[cat]||'fa-tag'} cat-${cat}"></i>
-            ${CAT_LABELS[cat]||cat}
+            <i class="fas ${cat==='materiaal'?'fa-box':(CAT_ICONS[cat]||'fa-tag')} cat-${cat}"></i>
+            ${cat==='materiaal'?'Materiaal':(CAT_LABELS[cat]||cat)}
           </span>
           <div style="flex:1;margin:0 12px;">
             <div class="progress" style="height:4px;">
-              <div class="progress-fill" style="width:${Math.round(amt/total*100)}%;background:var(--accent)"></div>
+              <div class="progress-fill" style="width:${total>0?Math.round(amt/total*100):0}%;background:var(--accent)"></div>
             </div>
           </div>
           <span class="text-sm fw-600">${fmtAmount(amt)}</span>
