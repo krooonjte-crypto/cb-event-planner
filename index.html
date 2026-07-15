@@ -391,6 +391,9 @@
           <option value="open">Open</option>
           <option value="done">Klaar</option>
         </select>
+        <button class="btn btn-primary btn-sm" onclick="openTaskModal(null)">
+          <i class="fas fa-plus"></i> Taak
+        </button>
       </div>
     </div>
     <div id="tasks-overview"></div>
@@ -407,6 +410,9 @@
         <select id="mats-filter-act" class="btn btn-ghost btn-sm" style="cursor:pointer;" onchange="renderMaterials()">
           <option value="">Alle activiteiten</option>
         </select>
+        <button class="btn btn-primary btn-sm" onclick="openMatModal(null)">
+          <i class="fas fa-plus"></i> Materiaal
+        </button>
       </div>
     </div>
     <div id="materials-overview"></div>
@@ -590,6 +596,10 @@
       <button class="modal-close" onclick="closeModal('modal-task')"><i class="fas fa-times"></i></button>
     </div>
     <input type="hidden" id="task-act-id">
+    <div class="form-group" id="task-act-row">
+      <label>Activiteit</label>
+      <select id="task-act-select"><option value="">— geen activiteit —</option></select>
+    </div>
     <div class="form-group">
       <label>Omschrijving *</label>
       <input type="text" id="task-desc" placeholder="bijv. Route uitstippelen op kaart">
@@ -617,6 +627,10 @@
       <button class="modal-close" onclick="closeModal('modal-material')"><i class="fas fa-times"></i></button>
     </div>
     <input type="hidden" id="mat-act-id">
+    <div class="form-group" id="mat-act-row">
+      <label>Activiteit</label>
+      <select id="mat-act-select"><option value="">— geen activiteit —</option></select>
+    </div>
     <div class="form-group">
       <label>Item *</label>
       <input type="text" id="mat-name" placeholder="bijv. BBQ, Kanoboten, Eerste hulp kit">
@@ -1329,27 +1343,30 @@ function setTlDay(d) {
 // ─── TASKS ────────────────────────────────────────────
 function renderTasks() {
   populateMemberSelects();
-  populateActivitySelects();
 
   const actFilter  = document.getElementById('tasks-filter-act')?.value  || '';
   const whoFilter  = document.getElementById('tasks-filter-who')?.value  || '';
   const statFilter = document.getElementById('tasks-filter-status')?.value || '';
 
   const actSel = document.getElementById('tasks-filter-act');
-  if (actSel && actSel.options.length <= 1) {
+  if (actSel) {
+    actSel.innerHTML = '<option value="">Alle activiteiten</option>';
     state.activities.forEach(a => {
       const opt = document.createElement('option');
       opt.value = a.id; opt.textContent = a.name;
       actSel.appendChild(opt);
     });
+    actSel.value = actFilter;
   }
   const whoSel = document.getElementById('tasks-filter-who');
-  if (whoSel && whoSel.options.length <= 1) {
+  if (whoSel) {
+    whoSel.innerHTML = '<option value="">Alle personen</option>';
     state.members.forEach(m => {
       const opt = document.createElement('option');
       opt.value = m.id; opt.textContent = m.name;
       whoSel.appendChild(opt);
     });
+    whoSel.value = whoFilter;
   }
 
   let tasks = state.tasks;
@@ -1407,20 +1424,31 @@ function renderTasks() {
 }
 
 function openTaskModal(activityId) {
-  document.getElementById('task-act-id').value = activityId;
+  document.getElementById('task-act-id').value = activityId || '';
   document.getElementById('task-desc').value = '';
   document.getElementById('task-notes').value = '';
   populateMemberSelects();
   document.getElementById('task-who').value = '';
+  const actRow = document.getElementById('task-act-row');
+  const actSelect = document.getElementById('task-act-select');
+  if (activityId) {
+    actRow.style.display = 'none';
+  } else {
+    actRow.style.display = 'block';
+    actSelect.innerHTML = '<option value="">— geen activiteit —</option>' +
+      state.activities.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  }
   openModal('modal-task');
 }
 
 async function saveTask() {
   const desc = document.getElementById('task-desc').value.trim();
   if (!desc) return toast('Omschrijving is verplicht', 'error');
+  const actId = document.getElementById('task-act-id').value ||
+                document.getElementById('task-act-select').value || null;
   const res = await sb.from('tasks').insert({
     event_id:       state.currentEvent.id,
-    activity_id:    document.getElementById('task-act-id').value || null,
+    activity_id:    actId,
     description:    desc,
     responsible_id: document.getElementById('task-who').value || null,
     notes:          document.getElementById('task-notes').value.trim() || null,
@@ -1452,20 +1480,24 @@ function renderMaterials() {
   const actFilter = document.getElementById('mats-filter-act')?.value || '';
 
   const whoSel = document.getElementById('mats-filter-who');
-  if (whoSel && whoSel.options.length <= 1) {
+  if (whoSel) {
+    whoSel.innerHTML = '<option value="">Alle personen</option>';
     state.members.forEach(m => {
       const opt = document.createElement('option');
       opt.value = m.id; opt.textContent = m.name;
       whoSel.appendChild(opt);
     });
+    whoSel.value = whoFilter;
   }
   const actSel = document.getElementById('mats-filter-act');
-  if (actSel && actSel.options.length <= 1) {
+  if (actSel) {
+    actSel.innerHTML = '<option value="">Alle activiteiten</option>';
     state.activities.forEach(a => {
       const opt = document.createElement('option');
       opt.value = a.id; opt.textContent = a.name;
       actSel.appendChild(opt);
     });
+    actSel.value = actFilter;
   }
 
   let mats = state.materials;
@@ -1523,12 +1555,21 @@ function renderMaterials() {
 }
 
 function openMatModal(activityId) {
-  document.getElementById('mat-act-id').value = activityId;
+  document.getElementById('mat-act-id').value = activityId || '';
   document.getElementById('mat-name').value = '';
   document.getElementById('mat-qty').value = '';
   document.getElementById('mat-notes').value = '';
   populateMemberSelects();
   document.getElementById('mat-who').value = '';
+  const actRow = document.getElementById('mat-act-row');
+  const actSelect = document.getElementById('mat-act-select');
+  if (activityId) {
+    actRow.style.display = 'none';
+  } else {
+    actRow.style.display = 'block';
+    actSelect.innerHTML = '<option value="">— geen activiteit —</option>' +
+      state.activities.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  }
   openModal('modal-material');
 }
 
@@ -1537,7 +1578,8 @@ async function saveMaterial() {
   if (!name) return toast('Item naam is verplicht', 'error');
   const res = await sb.from('materials').insert({
     event_id:    state.currentEvent.id,
-    activity_id: document.getElementById('mat-act-id').value || null,
+    activity_id: document.getElementById('mat-act-id').value ||
+                 document.getElementById('mat-act-select').value || null,
     name,
     quantity:    document.getElementById('mat-qty').value.trim() || null,
     bring_by_id: document.getElementById('mat-who').value || null,
