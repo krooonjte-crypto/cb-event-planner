@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chained Brothers – Event Planner</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #0f0f1a;
+      --surface: #1a1a2e;
+      --card: #16213e;
+      --card2: #0f3460;
+      --accent: #e94560;
+      --accent2: #f5a623;
+      --green: #4caf50;
+      --red: #f44336;
+      --orange: #ff9800;
+      --blue: #2196f3;
+      --purple: #9c27b0;
+      --teal: #009688;
+      --text: #e8e8f0;
+      --muted: #8888a8;
+      --border: rgba(255,255,255,0.09);
+      --modal-bg: rgba(0,0,0,0.75);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+    /* ─── HEADER ─── */
+    header { background:var(--surface); border-bottom:2px solid var(--accent); position:sticky; top:0; z-index:100; }
+    .header-inner { max-width:1300px; margin:0 auto; display:flex; align-items:center; height:58px; padding:0 16px; gap:16px; }
+    .logo { font-size:1rem; font-weight:800; color:var(--accent); letter-spacing:1px; white-space:nowrap; }
+    .logo span { color:var(--text); }
+    .event-selector { background:rgba(255,255,255,0.07); border:1px solid var(--border); border-radius:8px; color:var(--text); padding:5px 10px; font-size:0.8rem; max-width:180px; }
+    nav { display:flex; gap:2px; overflow-x:auto; flex:1; scrollbar-width:none; }
+    nav::-webkit-scrollbar { display:none; }
+    nav button { background:none; border:none; color:var(--muted); padding:8px 12px; border-radius:7px; cursor:pointer; font-size:0.8rem; white-space:nowrap; transition:all .2s; display:flex; align-items:center; gap:5px; }
+    nav button:hover { background:rgba(255,255,255,0.06); color:var(--text); }
+    nav button.active { background:var(--accent); color:#fff; }
+    .header-actions { display:flex; gap:8px; align-items:center; }
+
+    /* ─── MAIN ─── */
+    main { max-width:1300px; margin:0 auto; padding:20px 16px; }
+    .section { display:none; }
+    .section.active { display:block; }
+
+    /* ─── SETUP BANNER ─── */
+    #setup-banner { background:linear-gradient(135deg,#1a1a2e,#0f3460); border:1px solid var(--accent); border-radius:14px; padding:32px; max-width:580px; margin:40px auto; text-align:center; }
+    #setup-banner h2 { color:var(--accent); margin-bottom:12px; }
+    #setup-banner p { color:var(--muted); font-size:0.88rem; margin-bottom:20px; line-height:1.6; }
+    #setup-banner .form-group { text-align:left; }
+    #setup-banner a { color:var(--accent2); }
+
+    /* ─── CARDS ─── */
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; }
+    .card-title { font-size:0.95rem; font-weight:600; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+
+    /* ─── GRID ─── */
+    .grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+    @media(max-width:800px) { .grid-3,.grid-4 { grid-template-columns:repeat(2,1fr); } }
+    @media(max-width:500px) { .grid-2,.grid-3,.grid-4 { grid-template-columns:1fr; } }
+
+    /* ─── STAT CARDS ─── */
+    .stat { background:var(--card); border-radius:12px; padding:18px; text-align:center; }
+    .stat-val { font-size:2rem; font-weight:700; color:var(--accent); }
+    .stat-lbl { font-size:0.75rem; color:var(--muted); margin-top:3px; }
+
+    /* ─── BUTTONS ─── */
+    .btn { padding:8px 16px; border-radius:8px; border:none; cursor:pointer; font-size:0.83rem; font-weight:500; display:inline-flex; align-items:center; gap:6px; transition:all .2s; }
+    .btn-primary { background:var(--accent); color:#fff; }
+    .btn-primary:hover { background:#c73652; }
+    .btn-secondary { background:rgba(255,255,255,0.09); color:var(--text); }
+    .btn-secondary:hover { background:rgba(255,255,255,0.14); }
+    .btn-success { background:var(--green); color:#fff; }
+    .btn-danger { background:var(--red); color:#fff; }
+    .btn-ghost { background:none; border:1px solid var(--border); color:var(--muted); }
+    .btn-ghost:hover { background:rgba(255,255,255,0.05); color:var(--text); }
+    .btn-sm { padding:4px 10px; font-size:0.76rem; }
+    .btn-xs { padding:2px 7px; font-size:0.72rem; }
+
+    /* ─── FORMS ─── */
+    .form-group { margin-bottom:12px; }
+    .form-group label { display:block; font-size:0.78rem; color:var(--muted); margin-bottom:5px; }
+    input,select,textarea { width:100%; background:rgba(255,255,255,0.06); border:1px solid var(--border); border-radius:8px; padding:9px 12px; color:var(--text); font-size:0.87rem; outline:none; transition:border-color .2s; }
+    input:focus,select:focus,textarea:focus { border-color:var(--accent); }
+    select option { background:var(--surface); color:var(--text); }
+    textarea { resize:vertical; min-height:70px; }
+    .form-row { display:flex; gap:10px; }
+    .form-row .form-group { flex:1; }
+
+    /* ─── MODAL ─── */
+    .overlay { position:fixed; inset:0; background:var(--modal-bg); z-index:300; display:none; align-items:center; justify-content:center; padding:16px; }
+    .overlay.open { display:flex; }
+    .modal { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; width:100%; max-width:500px; max-height:90vh; overflow-y:auto; }
+    .modal-lg { max-width:680px; }
+    .modal-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+    .modal-hd h3 { font-size:1rem; font-weight:600; }
+    .modal-close { background:none; border:none; color:var(--muted); cursor:pointer; font-size:1.1rem; padding:4px; }
+    .modal-ft { display:flex; gap:8px; justify-content:flex-end; margin-top:18px; padding-top:14px; border-top:1px solid var(--border); }
+
+    /* ─── SECTION HEADER ─── */
+    .sec-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:10px; }
+    .sec-hd h2 { font-size:1.3rem; font-weight:700; }
+    .sec-hd-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+    /* ─── BADGES ─── */
+    .badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:0.7rem; font-weight:600; }
+    .badge-green { background:rgba(76,175,80,.2); color:var(--green); }
+    .badge-red { background:rgba(244,67,54,.2); color:var(--red); }
+    .badge-orange { background:rgba(255,152,0,.2); color:var(--orange); }
+    .badge-blue { background:rgba(33,150,243,.2); color:var(--blue); }
+    .badge-gray { background:rgba(255,255,255,.07); color:var(--muted); }
+
+    /* ─── PROGRESS ─── */
+    .progress { height:5px; background:rgba(255,255,255,.08); border-radius:3px; overflow:hidden; margin-top:10px; }
+    .progress-fill { height:100%; border-radius:3px; transition:width .4s; }
+
+    /* ─── ACTIVITY CARD ─── */
+    .act-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; margin-bottom:12px; overflow:hidden; }
+    .act-card-header { padding:14px 16px; display:flex; align-items:flex-start; gap:12px; cursor:pointer; }
+    .act-color-bar { width:4px; border-radius:2px; min-height:40px; flex-shrink:0; }
+    .act-info { flex:1; min-width:0; }
+    .act-name { font-weight:600; font-size:0.95rem; }
+    .act-meta { font-size:0.76rem; color:var(--muted); margin-top:3px; display:flex; flex-wrap:wrap; gap:10px; }
+    .act-meta i { width:14px; }
+    .act-pills { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+    .act-body { border-top:1px solid var(--border); padding:14px 16px; display:none; }
+    .act-body.open { display:block; }
+    .act-actions { display:flex; gap:6px; flex-shrink:0; }
+    .act-section-title { font-size:0.75rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; margin-top:14px; }
+    .act-section-title:first-child { margin-top:0; }
+
+    /* ─── TASK ITEM ─── */
+    .task-item { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--border); }
+    .task-item:last-child { border-bottom:none; }
+    .task-cb { width:20px; height:20px; min-width:20px; border-radius:50%; border:2px solid var(--border); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .2s; flex-shrink:0; font-size:11px; color:transparent; }
+    .task-cb.done { background:var(--green); border-color:var(--green); color:#fff; }
+    .task-text { flex:1; font-size:0.85rem; }
+    .task-text.done { text-decoration:line-through; color:var(--muted); }
+    .task-who { font-size:0.72rem; color:var(--muted); white-space:nowrap; }
+    .task-del { opacity:0; background:none; border:none; color:var(--muted); cursor:pointer; font-size:0.75rem; padding:2px 5px; border-radius:4px; }
+    .task-item:hover .task-del { opacity:1; }
+    .task-del:hover { color:var(--red); }
+
+    /* ─── MATERIAL ITEM ─── */
+    .mat-item { display:flex; align-items:center; gap:10px; padding:7px 10px; background:var(--card); border-radius:8px; margin-bottom:5px; }
+    .mat-cb { width:18px; height:18px; min-width:18px; border-radius:4px; border:2px solid var(--border); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:10px; color:transparent; transition:all .2s; flex-shrink:0; }
+    .mat-cb.done { background:var(--green); border-color:var(--green); color:#fff; }
+    .mat-info { flex:1; min-width:0; }
+    .mat-name { font-size:0.85rem; }
+    .mat-name.done { text-decoration:line-through; color:var(--muted); }
+    .mat-detail { font-size:0.72rem; color:var(--muted); }
+    .mat-del { opacity:0; background:none; border:none; color:var(--muted); cursor:pointer; font-size:0.75rem; padding:2px 5px; }
+    .mat-item:hover .mat-del { opacity:1; }
+    .mat-del:hover { color:var(--red); }
+
+    /* ─── TIMETABLE ─── */
+    .day-tabs { display:flex; gap:6px; margin-bottom:14px; overflow-x:auto; }
+    .day-tab { padding:7px 18px; border-radius:8px; border:1px solid var(--border); background:none; color:var(--muted); cursor:pointer; font-size:0.82rem; white-space:nowrap; transition:all .2s; }
+    .day-tab.active { border-color:var(--accent); color:var(--accent); background:rgba(233,69,96,.1); }
+    .timetable { position:relative; overflow:hidden; border-radius:10px; border:1px solid var(--border); }
+    .tt-grid { display:grid; grid-template-columns:52px 1fr; }
+    .tt-hour { font-size:0.7rem; color:var(--muted); padding:0 8px; height:60px; display:flex; align-items:flex-start; padding-top:4px; border-bottom:1px solid var(--border); border-right:1px solid var(--border); background:var(--surface); }
+    .tt-col { position:relative; }
+    .tt-slot { height:60px; border-bottom:1px solid var(--border); }
+    .tt-block { position:absolute; left:4px; right:4px; border-radius:6px; padding:4px 8px; overflow:hidden; cursor:pointer; z-index:2; }
+    .tt-block-name { font-size:0.75rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tt-block-time { font-size:0.65rem; opacity:.8; }
+    .tt-no-act { display:flex; align-items:center; justify-content:center; height:120px; color:var(--muted); font-size:0.85rem; }
+
+    /* ─── MEMBER CARD ─── */
+    .member-card { background:var(--card); border-radius:10px; padding:12px 14px; display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+    .member-avatar { width:38px; height:38px; border-radius:50%; background:var(--accent); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.9rem; flex-shrink:0; }
+    .member-info { flex:1; min-width:0; }
+    .member-name { font-weight:600; font-size:0.9rem; }
+    .member-detail { font-size:0.75rem; color:var(--muted); margin-top:2px; }
+    .member-actions { display:flex; gap:6px; }
+
+    /* ─── EXPENSE ─── */
+    .exp-item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); }
+    .exp-item:last-child { border-bottom:none; }
+    .exp-info { flex:1; min-width:0; }
+    .exp-desc { font-size:0.87rem; font-weight:500; }
+    .exp-meta { font-size:0.72rem; color:var(--muted); margin-top:2px; }
+    .exp-amount { font-weight:700; color:var(--accent2); white-space:nowrap; }
+    .exp-del { opacity:0; background:none; border:none; color:var(--muted); cursor:pointer; font-size:0.75rem; padding:2px 5px; }
+    .exp-item:hover .exp-del { opacity:1; }
+    .exp-del:hover { color:var(--red); }
+
+    /* ─── COST SUMMARY ─── */
+    .cost-hero { background:linear-gradient(135deg,var(--accent),#9c27b0); border-radius:14px; padding:24px; text-align:center; margin-bottom:16px; }
+    .cost-hero-val { font-size:2.8rem; font-weight:800; }
+    .cost-hero-sub { font-size:0.85rem; opacity:.85; margin-top:4px; }
+    .settlement-item { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--card); border-radius:8px; margin-bottom:6px; font-size:0.85rem; }
+
+    /* ─── EMPTY STATE ─── */
+    .empty { text-align:center; padding:48px 20px; color:var(--muted); }
+    .empty i { font-size:2.5rem; margin-bottom:14px; display:block; opacity:.4; }
+    .empty p { font-size:0.88rem; }
+
+    /* ─── TOAST ─── */
+    #toast-container { position:fixed; bottom:20px; right:20px; z-index:999; display:flex; flex-direction:column; gap:8px; }
+    .toast { background:var(--card2); border-left:3px solid var(--green); border-radius:8px; padding:10px 16px; font-size:0.83rem; animation:fadeIn .3s ease; min-width:200px; }
+    .toast.error { border-color:var(--red); }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+
+    /* ─── MISC ─── */
+    .sep { border:none; border-top:1px solid var(--border); margin:14px 0; }
+    .tag { display:inline-block; padding:2px 8px; background:rgba(255,255,255,.07); border-radius:4px; font-size:0.7rem; color:var(--muted); }
+    .flex-between { display:flex; justify-content:space-between; align-items:center; }
+    .flex-center { display:flex; align-items:center; gap:8px; }
+    .text-muted { color:var(--muted); }
+    .text-sm { font-size:0.82rem; }
+    .text-xs { font-size:0.73rem; }
+    .mt-2 { margin-top:8px; }
+    .mt-3 { margin-top:14px; }
+    .mb-2 { margin-bottom:8px; }
+    .fw-600 { font-weight:600; }
+    ::-webkit-scrollbar { width:5px; height:5px; }
+    ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.15); border-radius:3px; }
+    .color-picker-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+    .color-dot { width:24px; height:24px; border-radius:50%; cursor:pointer; border:2px solid transparent; transition:all .15s; }
+    .color-dot.selected { border-color:#fff; transform:scale(1.15); }
+    input[type=checkbox] { width:auto; }
+    .toggle-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+    .toggle-row label { margin:0; color:var(--text); font-size:0.85rem; }
+    .loading { display:flex; align-items:center; justify-content:center; padding:40px; color:var(--muted); gap:10px; }
+    .spinner { width:18px; height:18px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .7s linear infinite; }
+    @keyframes spin { to{transform:rotate(360deg)} }
+
+    /* ─── CATEGORY COLORS ─── */
+    .cat-accommodation { color:#9c27b0; }
+    .cat-food { color:#ff9800; }
+    .cat-activity { color:#2196f3; }
+    .cat-transport { color:#4caf50; }
+    .cat-overig { color:#8888a8; }
+
+    @media(max-width:600px) {
+      .header-inner { gap:8px; }
+      .logo { font-size:0.85rem; }
+      nav button { padding:6px 9px; font-size:0.74rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════
+     SETUP BANNER (hidden when configured)
+════════════════════════════════════════════════════ -->
+<div id="setup-banner" style="display:none; padding:20px;">
+  <div style="background:linear-gradient(135deg,#1a1a2e,#0f3460);border:1px solid #e94560;border-radius:14px;padding:32px;max-width:580px;margin:0 auto;text-align:center;">
+    <div style="font-size:2rem;margin-bottom:12px;">⛓️</div>
+    <h2 style="color:#e94560;margin-bottom:10px;">Chained Brothers – Event Planner</h2>
+    <p style="color:#8888a8;font-size:0.88rem;margin-bottom:20px;line-height:1.6;">
+      Vul je Supabase gegevens in om te beginnen. Je vindt deze in je Supabase project onder
+      <strong style="color:#e8e8f0;">Settings → API</strong>.<br>
+      <a href="https://supabase.com" target="_blank" style="color:#f5a623;">Supabase is gratis →</a>
+    </p>
+    <div style="text-align:left;">
+      <div class="form-group">
+        <label>Project URL (bijv. https://xxxx.supabase.co)</label>
+        <input type="text" id="cfg-url" placeholder="https://xxxx.supabase.co">
+      </div>
+      <div class="form-group">
+        <label>Anon/Public Key</label>
+        <input type="text" id="cfg-key" placeholder="eyJhbGciOi...">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveConfig()" style="width:100%;justify-content:center;padding:12px;">
+      <i class="fas fa-plug"></i> Verbinden & Opslaan
+    </button>
+    <p style="color:#8888a8;font-size:0.76rem;margin-top:12px;">Je gegevens worden alleen lokaal in de browser opgeslagen.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     HEADER
+════════════════════════════════════════════════════ -->
+<header id="app-header" style="display:none;">
+  <div class="header-inner">
+    <div class="logo">⛓ CHAINED <span>BROTHERS</span></div>
+    <select class="event-selector" id="event-selector" onchange="selectEvent(this.value)" title="Kies evenement"></select>
+    <nav>
+      <button data-nav="dashboard" onclick="navigate('dashboard')" class="active">
+        <i class="fas fa-home"></i> Dashboard
+      </button>
+      <button data-nav="activities" onclick="navigate('activities')">
+        <i class="fas fa-calendar-alt"></i> Activiteiten
+      </button>
+      <button data-nav="tasks" onclick="navigate('tasks')">
+        <i class="fas fa-tasks"></i> Taken
+      </button>
+      <button data-nav="materials" onclick="navigate('materials')">
+        <i class="fas fa-box-open"></i> Materialen
+      </button>
+      <button data-nav="members" onclick="navigate('members')">
+        <i class="fas fa-users"></i> Deelnemers
+      </button>
+      <button data-nav="budget" onclick="navigate('budget')">
+        <i class="fas fa-euro-sign"></i> Kosten
+      </button>
+    </nav>
+    <div class="header-actions">
+      <button class="btn btn-sm btn-secondary" onclick="openModal('modal-event')">
+        <i class="fas fa-plus"></i> Evenement
+      </button>
+      <button class="btn btn-sm btn-ghost" onclick="openConfigModal()" title="Instellingen">
+        <i class="fas fa-cog"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════
+     MAIN CONTENT
+════════════════════════════════════════════════════ -->
+<main id="app-main" style="display:none;">
+
+  <!-- ── DASHBOARD ── -->
+  <div class="section active" id="s-dashboard">
+    <div class="sec-hd">
+      <div>
+        <h2 id="dash-event-name">Evenement</h2>
+        <div class="text-sm text-muted" id="dash-event-meta"></div>
+      </div>
+      <button class="btn btn-sm btn-ghost" onclick="editCurrentEvent()"><i class="fas fa-pen"></i> Bewerk</button>
+    </div>
+    <div class="grid-4 mb-2" id="dash-stats"></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><i class="fas fa-tasks" style="color:var(--accent)"></i> Openstaande taken</div>
+        <div id="dash-open-tasks"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="fas fa-box-open" style="color:var(--accent2)"></i> Materialen niet klaar</div>
+        <div id="dash-open-mats"></div>
+      </div>
+    </div>
+    <div class="card mt-2" id="dash-today-card" style="display:none;">
+      <div class="card-title"><i class="fas fa-clock" style="color:var(--blue)"></i> Planning overzicht</div>
+      <div id="dash-schedule"></div>
+    </div>
+  </div>
+
+  <!-- ── ACTIVITEITEN ── -->
+  <div class="section" id="s-activities">
+    <div class="sec-hd">
+      <h2>Activiteiten</h2>
+      <div class="sec-hd-actions">
+        <div class="day-tabs" id="act-view-tabs">
+          <button class="day-tab active" data-view="lijst" onclick="setActView('lijst')">
+            <i class="fas fa-list"></i> Lijst
+          </button>
+          <button class="day-tab" data-view="tijdlijn" onclick="setActView('tijdlijn')">
+            <i class="fas fa-clock"></i> Tijdlijn
+          </button>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openActModal()">
+          <i class="fas fa-plus"></i> Activiteit
+        </button>
+      </div>
+    </div>
+    <div id="act-list-view">
+      <div id="activities-list"></div>
+    </div>
+    <div id="act-timeline-view" style="display:none;">
+      <div class="day-tabs" id="tl-day-tabs"></div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div id="timetable-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAKEN ── -->
+  <div class="section" id="s-tasks">
+    <div class="sec-hd">
+      <h2>Alle taken</h2>
+      <div class="sec-hd-actions">
+        <select id="tasks-filter-act" class="btn btn-ghost btn-sm" style="cursor:pointer;" onchange="renderTasks()">
+          <option value="">Alle activiteiten</option>
+        </select>
+        <select id="tasks-filter-who" class="btn btn-ghost btn-sm" style="cursor:pointer;" onchange="renderTasks()">
+          <option value="">Alle personen</option>
+        </select>
+        <select id="tasks-filter-status" class="btn btn-ghost btn-sm" style="cursor:pointer;" onchange="renderTasks()">
+          <option value="">Alle taken</option>
+          <option value="open">Open</option>
+          <option value="done">Klaar</option>
+        </select>
+      </div>
+    </div>
+    <div id="tasks-overview"></div>
+  </div>
+
+  <!-- ── MATERIALEN ── -->
+  <div class="section" id="s-materials">
+    <div class="sec-hd">
+      <h2>Materialen & Spullen</h2>
+      <div class="sec-hd-actions">
+        <select id="mats-filter-who" class="btn btn-ghost btn-sm" style="cursor:pointer;" onchange="renderMaterials()">
+          <option value="">Alle personen</option>
+        </select>
+        <select id="mats-filter-act" class="btn btn-ghost btn-sm" style="cursor:pointer;" onchange="renderMaterials()">
+          <option value="">Alle activiteiten</option>
+        </select>
+      </div>
+    </div>
+    <div id="materials-overview"></div>
+  </div>
+
+  <!-- ── DEELNEMERS ── -->
+  <div class="section" id="s-members">
+    <div class="sec-hd">
+      <h2>Deelnemers</h2>
+      <div class="sec-hd-actions">
+        <button class="btn btn-secondary btn-sm" onclick="openModal('modal-member')">
+          <i class="fas fa-user-plus"></i> Lid toevoegen
+        </button>
+      </div>
+    </div>
+    <div class="grid-2 mb-2" id="members-stats"></div>
+    <div id="members-list"></div>
+  </div>
+
+  <!-- ── KOSTEN ── -->
+  <div class="section" id="s-budget">
+    <div class="sec-hd">
+      <h2>Kosten & Budget</h2>
+      <button class="btn btn-primary btn-sm" onclick="openExpenseModal()">
+        <i class="fas fa-plus"></i> Uitgave
+      </button>
+    </div>
+    <div id="budget-summary"></div>
+    <div class="grid-2 mt-2">
+      <div class="card">
+        <div class="card-title"><i class="fas fa-receipt" style="color:var(--accent2)"></i> Alle uitgaven</div>
+        <div id="expense-list"></div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title"><i class="fas fa-balance-scale" style="color:var(--blue)"></i> Verrekening</div>
+          <div id="settlement-list"></div>
+        </div>
+        <div class="card mt-2">
+          <div class="card-title"><i class="fas fa-chart-pie" style="color:var(--purple)"></i> Per categorie</div>
+          <div id="category-breakdown"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════
+     TOAST CONTAINER
+════════════════════════════════════════════════════ -->
+<div id="toast-container"></div>
+
+<!-- ═══════════════════════════════════════════════════
+     MODALS
+════════════════════════════════════════════════════ -->
+
+<!-- Config modal -->
+<div class="overlay" id="modal-config">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3><i class="fas fa-cog"></i> Supabase Configuratie</h3>
+      <button class="modal-close" onclick="closeModal('modal-config')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="form-group">
+      <label>Project URL</label>
+      <input type="text" id="cfg2-url" placeholder="https://xxxx.supabase.co">
+    </div>
+    <div class="form-group">
+      <label>Anon/Public Key</label>
+      <input type="text" id="cfg2-key" placeholder="eyJhbGciOi...">
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-config')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveConfig2()"><i class="fas fa-save"></i> Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Evenement modal -->
+<div class="overlay" id="modal-event">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3 id="modal-event-title">Nieuw evenement</h3>
+      <button class="modal-close" onclick="closeModal('modal-event')"><i class="fas fa-times"></i></button>
+    </div>
+    <input type="hidden" id="ev-id">
+    <div class="form-group">
+      <label>Naam *</label>
+      <input type="text" id="ev-name" placeholder="bijv. Weekend Uitje 2025">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Startdatum</label>
+        <input type="date" id="ev-start">
+      </div>
+      <div class="form-group">
+        <label>Einddatum</label>
+        <input type="date" id="ev-end">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Locatie</label>
+      <input type="text" id="ev-location" placeholder="bijv. Camping De Zoom, Breda">
+    </div>
+    <div class="form-group">
+      <label>Beschrijving</label>
+      <textarea id="ev-desc" placeholder="Extra info over het evenement..."></textarea>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-event')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveEvent()"><i class="fas fa-save"></i> Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Activiteit modal -->
+<div class="overlay" id="modal-activity">
+  <div class="modal modal-lg">
+    <div class="modal-hd">
+      <h3 id="modal-act-title">Nieuwe activiteit</h3>
+      <button class="modal-close" onclick="closeModal('modal-activity')"><i class="fas fa-times"></i></button>
+    </div>
+    <input type="hidden" id="act-id">
+    <div class="form-row">
+      <div class="form-group" style="flex:2">
+        <label>Naam *</label>
+        <input type="text" id="act-name" placeholder="bijv. Puzzelrit, BBQ, Kanoën...">
+      </div>
+      <div class="form-group">
+        <label>Dag</label>
+        <select id="act-day">
+          <option value="1">Dag 1</option>
+          <option value="2">Dag 2</option>
+          <option value="3">Dag 3</option>
+          <option value="4">Dag 4</option>
+          <option value="5">Dag 5</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Starttijd</label>
+        <input type="time" id="act-start">
+      </div>
+      <div class="form-group">
+        <label>Eindtijd</label>
+        <input type="time" id="act-end">
+      </div>
+      <div class="form-group">
+        <label>Locatie</label>
+        <input type="text" id="act-location">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Verantwoordelijke</label>
+        <select id="act-responsible"><option value="">— niemand —</option></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Beschrijving</label>
+      <textarea id="act-desc" placeholder="Wat houdt deze activiteit in?"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Kleur</label>
+      <div class="color-picker-row" id="act-color-picker"></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-activity')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveActivity()"><i class="fas fa-save"></i> Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Taak toevoegen modal -->
+<div class="overlay" id="modal-task">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3>Taak toevoegen</h3>
+      <button class="modal-close" onclick="closeModal('modal-task')"><i class="fas fa-times"></i></button>
+    </div>
+    <input type="hidden" id="task-act-id">
+    <div class="form-group">
+      <label>Omschrijving *</label>
+      <input type="text" id="task-desc" placeholder="bijv. Route uitstippelen op kaart">
+    </div>
+    <div class="form-group">
+      <label>Verantwoordelijke</label>
+      <select id="task-who"><option value="">— niemand —</option></select>
+    </div>
+    <div class="form-group">
+      <label>Notities</label>
+      <textarea id="task-notes" placeholder="Extra info..."></textarea>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-task')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveTask()"><i class="fas fa-plus"></i> Toevoegen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Materiaal modal -->
+<div class="overlay" id="modal-material">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3>Materiaal toevoegen</h3>
+      <button class="modal-close" onclick="closeModal('modal-material')"><i class="fas fa-times"></i></button>
+    </div>
+    <input type="hidden" id="mat-act-id">
+    <div class="form-group">
+      <label>Item *</label>
+      <input type="text" id="mat-name" placeholder="bijv. BBQ, Kanoboten, Eerste hulp kit">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Hoeveelheid</label>
+        <input type="text" id="mat-qty" placeholder="bijv. 2x, 5 liter">
+      </div>
+      <div class="form-group">
+        <label>Wie neemt mee?</label>
+        <select id="mat-who"><option value="">— niemand —</option></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Notities</label>
+      <textarea id="mat-notes" placeholder="Extra info..."></textarea>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-material')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveMaterial()"><i class="fas fa-plus"></i> Toevoegen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lid modal -->
+<div class="overlay" id="modal-member">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3 id="modal-member-title">Lid toevoegen</h3>
+      <button class="modal-close" onclick="closeModal('modal-member')"><i class="fas fa-times"></i></button>
+    </div>
+    <input type="hidden" id="member-id">
+    <div class="form-group">
+      <label>Naam *</label>
+      <input type="text" id="member-name" placeholder="Volledige naam">
+    </div>
+    <div class="toggle-row">
+      <input type="checkbox" id="member-committee">
+      <label for="member-committee">Feest commissie lid</label>
+    </div>
+    <div class="form-group">
+      <label>Notities</label>
+      <textarea id="member-notes" placeholder="bijv. telefoonnummer, allergieën..."></textarea>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-member')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveMember()"><i class="fas fa-save"></i> Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Registratie modal (aanwezigheid bijwerken) -->
+<div class="overlay" id="modal-registration">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3 id="modal-reg-title">Aanwezigheid bijwerken</h3>
+      <button class="modal-close" onclick="closeModal('modal-registration')"><i class="fas fa-times"></i></button>
+    </div>
+    <input type="hidden" id="reg-member-id">
+    <div class="toggle-row">
+      <input type="checkbox" id="reg-coming">
+      <label for="reg-coming">Doet mee</label>
+    </div>
+    <div class="toggle-row">
+      <input type="checkbox" id="reg-partner">
+      <label for="reg-partner">Partner gaat mee</label>
+    </div>
+    <div class="form-group">
+      <label>Aantal kinderen</label>
+      <input type="number" id="reg-children" min="0" max="10" value="0">
+    </div>
+    <div class="form-group">
+      <label>Notities</label>
+      <textarea id="reg-notes" placeholder="bijv. dieetwensen, opmerkingen..."></textarea>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-registration')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveRegistration()"><i class="fas fa-save"></i> Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Uitgave modal -->
+<div class="overlay" id="modal-expense">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3 id="modal-exp-title">Uitgave toevoegen</h3>
+      <button class="modal-close" onclick="closeModal('modal-expense')"><i class="fas fa-times"></i></button>
+    </div>
+    <input type="hidden" id="exp-id">
+    <div class="form-group">
+      <label>Omschrijving *</label>
+      <input type="text" id="exp-desc" placeholder="bijv. BBQ inkopen, Camping verhuur...">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Bedrag (€) *</label>
+        <input type="number" id="exp-amount" min="0" step="0.01" placeholder="0.00">
+      </div>
+      <div class="form-group">
+        <label>Betaald door *</label>
+        <select id="exp-paid-by"><option value="">— kies persoon —</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Categorie</label>
+        <select id="exp-category">
+          <option value="overig">Overig</option>
+          <option value="accommodation">Accommodatie</option>
+          <option value="food">Eten & Drinken</option>
+          <option value="activity">Activiteit</option>
+          <option value="transport">Transport</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Datum</label>
+        <input type="date" id="exp-date">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Gekoppeld aan activiteit (optioneel)</label>
+      <select id="exp-activity"><option value="">— geen —</option></select>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-expense')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveExpense()"><i class="fas fa-save"></i> Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════ -->
+<script>
+// ─── COLORS ───────────────────────────────────────────
+const COLORS = ['#e94560','#f5a623','#4caf50','#2196f3','#9c27b0','#009688','#ff5722','#607d8b'];
+const CAT_LABELS = { accommodation:'Accommodatie', food:'Eten & Drinken', activity:'Activiteit', transport:'Transport', overig:'Overig' };
+const CAT_ICONS  = { accommodation:'fa-house', food:'fa-utensils', activity:'fa-person-running', transport:'fa-car', overig:'fa-tag' };
+
+// ─── STATE ────────────────────────────────────────────
+let sb = null;
+let state = {
+  events: [], currentEvent: null,
+  members: [], activities: [], tasks: [], materials: [], expenses: [], registrations: []
+};
+let currentSection = 'dashboard';
+let actView = 'lijst';
+let tlDay = 1;
+let selectedColor = COLORS[0];
+
+// ─── CONFIG ───────────────────────────────────────────
+function getConfig() {
+  return { url: localStorage.getItem('cb_url') || '', key: localStorage.getItem('cb_key') || '' };
+}
+
+function saveConfig() {
+  const url = document.getElementById('cfg-url').value.trim();
+  const key = document.getElementById('cfg-key').value.trim();
+  if (!url || !key) return toast('Vul beide velden in', 'error');
+  localStorage.setItem('cb_url', url);
+  localStorage.setItem('cb_key', key);
+  location.reload();
+}
+
+function openConfigModal() {
+  const c = getConfig();
+  document.getElementById('cfg2-url').value = c.url;
+  document.getElementById('cfg2-key').value = c.key;
+  openModal('modal-config');
+}
+
+function saveConfig2() {
+  const url = document.getElementById('cfg2-url').value.trim();
+  const key = document.getElementById('cfg2-key').value.trim();
+  if (!url || !key) return toast('Vul beide velden in', 'error');
+  localStorage.setItem('cb_url', url);
+  localStorage.setItem('cb_key', key);
+  closeModal('modal-config');
+  location.reload();
+}
+
+// ─── INIT ────────────────────────────────────────────
+async function init() {
+  const { url, key } = getConfig();
+  if (!url || !key) {
+    document.getElementById('setup-banner').style.display = 'block';
+    return;
+  }
+  try {
+    sb = supabase.createClient(url, key);
+    document.getElementById('app-header').style.display = 'block';
+    document.getElementById('app-main').style.display = 'block';
+    await loadEvents();
+    setupColorPicker();
+    setupRealtime();
+  } catch(e) {
+    console.error(e);
+    document.getElementById('setup-banner').style.display = 'block';
+  }
+}
+
+// ─── REALTIME ─────────────────────────────────────────
+function setupRealtime() {
+  const tables = ['activities','tasks','materials','expenses','event_registrations','members'];
+  tables.forEach(t => {
+    sb.channel(`rt-${t}`).on('postgres_changes', { event:'*', schema:'public', table:t }, () => {
+      refreshData();
+    }).subscribe();
+  });
+}
+
+async function refreshData() {
+  if (!state.currentEvent) return;
+  await loadEventData(state.currentEvent.id);
+  renderSection(currentSection);
+}
+
+// ─── EVENTS ───────────────────────────────────────────
+async function loadEvents() {
+  const { data } = await sb.from('events').select('*').order('date_start');
+  state.events = data || [];
+  renderEventSelector();
+  if (state.events.length === 0) {
+    openModal('modal-event');
+  } else {
+    const lastId = localStorage.getItem('cb_last_event');
+    const ev = state.events.find(e => e.id === lastId) || state.events[0];
+    await selectEvent(ev.id);
+  }
+}
+
+function renderEventSelector() {
+  const sel = document.getElementById('event-selector');
+  sel.innerHTML = state.events.map(e =>
+    `<option value="${e.id}">${e.name}</option>`
+  ).join('') + '<option value="__new">+ Nieuw evenement</option>';
+  if (state.currentEvent) sel.value = state.currentEvent.id;
+}
+
+async function selectEvent(id) {
+  if (id === '__new') {
+    openModal('modal-event');
+    if (state.currentEvent) {
+      document.getElementById('event-selector').value = state.currentEvent.id;
+    }
+    return;
+  }
+  state.currentEvent = state.events.find(e => e.id === id);
+  localStorage.setItem('cb_last_event', id);
+  document.getElementById('event-selector').value = id;
+  await loadEventData(id);
+  navigate(currentSection);
+}
+
+async function loadEventData(eid) {
+  const [m, a, t, mat, e, r] = await Promise.all([
+    sb.from('members').select('*').order('name'),
+    sb.from('activities').select('*').eq('event_id', eid).order('day_number').order('time_start'),
+    sb.from('tasks').select('*').eq('event_id', eid).order('created_at'),
+    sb.from('materials').select('*').eq('event_id', eid).order('created_at'),
+    sb.from('expenses').select('*').eq('event_id', eid).order('expense_date'),
+    sb.from('event_registrations').select('*').eq('event_id', eid)
+  ]);
+  state.members       = m.data   || [];
+  state.activities    = a.data   || [];
+  state.tasks         = t.data   || [];
+  state.materials     = mat.data || [];
+  state.expenses      = e.data   || [];
+  state.registrations = r.data   || [];
+}
+
+async function saveEvent() {
+  const name = document.getElementById('ev-name').value.trim();
+  if (!name) return toast('Naam is verplicht', 'error');
+  const id = document.getElementById('ev-id').value;
+  const data = {
+    name,
+    date_start: document.getElementById('ev-start').value || null,
+    date_end:   document.getElementById('ev-end').value   || null,
+    location:   document.getElementById('ev-location').value.trim() || null,
+    description:document.getElementById('ev-desc').value.trim() || null,
+  };
+  let res;
+  if (id) {
+    res = await sb.from('events').update(data).eq('id', id);
+  } else {
+    res = await sb.from('events').insert(data).select();
+  }
+  if (res.error) return toast('Fout: ' + res.error.message, 'error');
+  closeModal('modal-event');
+  await loadEvents();
+  if (!id && res.data && res.data[0]) await selectEvent(res.data[0].id);
+  toast('Evenement opgeslagen!');
+}
+
+function editCurrentEvent() {
+  const ev = state.currentEvent;
+  if (!ev) return;
+  document.getElementById('ev-id').value         = ev.id;
+  document.getElementById('modal-event-title').textContent = 'Evenement bewerken';
+  document.getElementById('ev-name').value        = ev.name || '';
+  document.getElementById('ev-start').value       = ev.date_start || '';
+  document.getElementById('ev-end').value         = ev.date_end   || '';
+  document.getElementById('ev-location').value    = ev.location   || '';
+  document.getElementById('ev-desc').value        = ev.description|| '';
+  openModal('modal-event');
+}
+
+// ─── NAVIGATION ───────────────────────────────────────
+function navigate(section) {
+  currentSection = section;
+  document.querySelectorAll('[data-nav]').forEach(b =>
+    b.classList.toggle('active', b.dataset.nav === section));
+  document.querySelectorAll('.section').forEach(s =>
+    s.classList.toggle('active', s.id === `s-${section}`));
+  renderSection(section);
+}
+
+function renderSection(s) {
+  switch(s) {
+    case 'dashboard':  renderDashboard();  break;
+    case 'activities': renderActivities(); break;
+    case 'tasks':      renderTasks();      break;
+    case 'materials':  renderMaterials();  break;
+    case 'members':    renderMembers();    break;
+    case 'budget':     renderBudget();     break;
+  }
+}
+
+// ─── HELPERS ──────────────────────────────────────────
+function memberName(id) {
+  const m = state.members.find(m => m.id === id);
+  return m ? m.name : '—';
+}
+function initials(name) {
+  return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+}
+function formatDate(d) {
+  if (!d) return '';
+  return new Date(d).toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+function formatTime(t) {
+  if (!t) return '';
+  return t.slice(0,5);
+}
+function fmtAmount(n) {
+  return '€ ' + parseFloat(n||0).toFixed(2).replace('.',',');
+}
+function activityName(id) {
+  const a = state.activities.find(a => a.id === id);
+  return a ? a.name : '';
+}
+function getRegistration(memberId) {
+  return state.registrations.find(r => r.member_id === memberId) || null;
+}
+function totalPersons() {
+  return state.registrations
+    .filter(r => r.is_coming)
+    .reduce((sum, r) => sum + 1 + (r.bring_partner ? 1 : 0) + (r.children_count || 0), 0);
+}
+
+// ─── MODAL ────────────────────────────────────────────
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// ─── TOAST ────────────────────────────────────────────
+function toast(msg, type = 'success') {
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'error' ? ' error' : '');
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ─── COLOR PICKER ─────────────────────────────────────
+function setupColorPicker() {
+  const container = document.getElementById('act-color-picker');
+  container.innerHTML = COLORS.map((c,i) =>
+    `<div class="color-dot ${i===0?'selected':''}" style="background:${c}" data-color="${c}" onclick="pickColor('${c}',this)"></div>`
+  ).join('');
+}
+function pickColor(c, el) {
+  selectedColor = c;
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function setPickedColor(c) {
+  selectedColor = c;
+  document.querySelectorAll('.color-dot').forEach(d => {
+    d.classList.toggle('selected', d.dataset.color === c);
+  });
+}
+
+// ─── DASHBOARD ────────────────────────────────────────
+function renderDashboard() {
+  const ev = state.currentEvent;
+  if (!ev) return;
+  document.getElementById('dash-event-name').textContent = ev.name;
+  const meta = [];
+  if (ev.date_start) meta.push(formatDate(ev.date_start));
+  if (ev.date_end && ev.date_end !== ev.date_start) meta.push('t/m ' + formatDate(ev.date_end));
+  if (ev.location) meta.push('📍 ' + ev.location);
+  document.getElementById('dash-event-meta').textContent = meta.join('  ·  ');
+
+  const coming = state.registrations.filter(r => r.is_coming).length;
+  const persons = totalPersons();
+  const doneTasks = state.tasks.filter(t => t.is_done).length;
+  const totalT = state.tasks.length;
+  const totalExp = state.expenses.reduce((s, e) => s + parseFloat(e.amount||0), 0);
+
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat">
+      <div class="stat-val">${coming}</div>
+      <div class="stat-lbl">Leden gaan mee</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">${persons}</div>
+      <div class="stat-lbl">Totaal personen</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">${doneTasks}/${totalT}</div>
+      <div class="stat-lbl">Taken klaar</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">${fmtAmount(totalExp)}</div>
+      <div class="stat-lbl">Totaal kosten</div>
+    </div>
+  `;
+
+  // Open tasks
+  const openTasks = state.tasks.filter(t => !t.is_done).slice(0, 6);
+  document.getElementById('dash-open-tasks').innerHTML = openTasks.length === 0
+    ? '<div class="empty"><i class="fas fa-check-circle"></i><p>Alle taken zijn klaar!</p></div>'
+    : openTasks.map(t => `
+        <div class="task-item">
+          <div class="task-cb ${t.is_done?'done':''}" onclick="toggleTask('${t.id}',${!t.is_done})">
+            ${t.is_done?'✓':''}
+          </div>
+          <div class="task-text">${esc(t.description)}
+            <div class="text-xs text-muted">${activityName(t.activity_id)||'Geen activiteit'}</div>
+          </div>
+          <div class="task-who">${memberName(t.responsible_id)}</div>
+        </div>
+      `).join('');
+
+  // Open materials
+  const openMats = state.materials.filter(m => !m.is_ready).slice(0, 6);
+  document.getElementById('dash-open-mats').innerHTML = openMats.length === 0
+    ? '<div class="empty"><i class="fas fa-check-circle"></i><p>Alles is geregeld!</p></div>'
+    : openMats.map(m => `
+        <div class="mat-item">
+          <div class="mat-cb" onclick="toggleMaterial('${m.id}',true)">
+          </div>
+          <div class="mat-info">
+            <div class="mat-name">${esc(m.name)} ${m.quantity?`<span class="tag">${esc(m.quantity)}</span>`:''}  </div>
+            <div class="mat-detail">Neemt mee: ${memberName(m.bring_by_id)}</div>
+          </div>
+        </div>
+      `).join('');
+
+  // Schedule
+  const acts = state.activities;
+  if (acts.length > 0) {
+    document.getElementById('dash-today-card').style.display = 'block';
+    const byDay = {};
+    acts.forEach(a => { if (!byDay[a.day_number]) byDay[a.day_number] = []; byDay[a.day_number].push(a); });
+    document.getElementById('dash-schedule').innerHTML = Object.keys(byDay).sort().map(day => `
+      <div style="margin-bottom:14px;">
+        <div class="text-sm fw-600" style="color:var(--muted);margin-bottom:8px;">Dag ${day}</div>
+        ${byDay[day].map(a => `
+          <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);">
+            <div style="width:4px;height:36px;border-radius:2px;background:${a.color};flex-shrink:0;"></div>
+            <div>
+              <div class="fw-600 text-sm">${esc(a.name)}</div>
+              <div class="text-xs text-muted">${formatTime(a.time_start)}${a.time_end?' – '+formatTime(a.time_end):''}${a.location?' · '+esc(a.location):''}</div>
+            </div>
+            <div style="margin-left:auto;" class="text-xs text-muted">${memberName(a.responsible_id)}</div>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+  }
+}
+
+// ─── ACTIVITIES ───────────────────────────────────────
+function setActView(v) {
+  actView = v;
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  document.getElementById('act-list-view').style.display   = v === 'lijst'     ? 'block' : 'none';
+  document.getElementById('act-timeline-view').style.display = v === 'tijdlijn' ? 'block' : 'none';
+  if (v === 'tijdlijn') renderTimetable();
+}
+
+function renderActivities() {
+  const list = document.getElementById('activities-list');
+  populateMemberSelects();
+  populateActivitySelects();
+
+  if (state.activities.length === 0) {
+    list.innerHTML = `<div class="empty"><i class="fas fa-calendar-plus"></i><p>Nog geen activiteiten. Voeg de eerste toe!</p></div>`;
+  } else {
+    list.innerHTML = state.activities.map(a => {
+      const myTasks = state.tasks.filter(t => t.activity_id === a.id);
+      const myMats  = state.materials.filter(m => m.activity_id === a.id);
+      const doneTasks = myTasks.filter(t => t.is_done).length;
+      const doneMats  = myMats.filter(m => m.is_ready).length;
+      const pct = myTasks.length ? Math.round(doneTasks/myTasks.length*100) : 0;
+      return `
+        <div class="act-card" id="act-card-${a.id}">
+          <div class="act-card-header" onclick="toggleActBody('${a.id}')">
+            <div class="act-color-bar" style="background:${a.color}"></div>
+            <div class="act-info">
+              <div class="act-name">${esc(a.name)}</div>
+              <div class="act-meta">
+                <span><i class="fas fa-calendar"></i> Dag ${a.day_number}</span>
+                ${a.time_start?`<span><i class="fas fa-clock"></i> ${formatTime(a.time_start)}${a.time_end?' – '+formatTime(a.time_end):''}</span>`:''}
+                ${a.location?`<span><i class="fas fa-location-dot"></i> ${esc(a.location)}</span>`:''}
+                ${a.responsible_id?`<span><i class="fas fa-user"></i> ${memberName(a.responsible_id)}</span>`:''}
+              </div>
+              <div class="act-pills">
+                <span class="badge ${doneTasks===myTasks.length&&myTasks.length>0?'badge-green':'badge-gray'}">
+                  <i class="fas fa-tasks"></i> ${doneTasks}/${myTasks.length} taken
+                </span>
+                <span class="badge ${doneMats===myMats.length&&myMats.length>0?'badge-green':'badge-gray'}">
+                  <i class="fas fa-box"></i> ${doneMats}/${myMats.length} spullen
+                </span>
+              </div>
+              ${myTasks.length>0?`<div class="progress"><div class="progress-fill" style="width:${pct}%;background:${a.color}"></div></div>`:''}
+            </div>
+            <div class="act-actions">
+              <button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();openActModal('${a.id}')"><i class="fas fa-pen"></i></button>
+              <button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();deleteActivity('${a.id}')" style="color:var(--red)"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>
+          <div class="act-body" id="act-body-${a.id}">
+            ${renderActBody(a, myTasks, myMats)}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  if (actView === 'tijdlijn') renderTimetable();
+}
+
+function renderActBody(a, myTasks, myMats) {
+  return `
+    <div class="act-section-title">Taken <button class="btn btn-xs btn-ghost" onclick="openTaskModal('${a.id}')"><i class="fas fa-plus"></i> Taak</button></div>
+    ${myTasks.length === 0
+      ? '<div class="text-sm text-muted">Nog geen taken</div>'
+      : myTasks.map(t => `
+          <div class="task-item">
+            <div class="task-cb ${t.is_done?'done':''}" onclick="toggleTask('${t.id}',${!t.is_done})">${t.is_done?'✓':''}</div>
+            <div class="task-text ${t.is_done?'done':''}">${esc(t.description)}</div>
+            <div class="task-who">${memberName(t.responsible_id)}</div>
+            <button class="task-del" onclick="deleteTask('${t.id}')"><i class="fas fa-times"></i></button>
+          </div>
+        `).join('')
+    }
+    <div class="act-section-title" style="margin-top:16px;">Materialen <button class="btn btn-xs btn-ghost" onclick="openMatModal('${a.id}')"><i class="fas fa-plus"></i> Item</button></div>
+    ${myMats.length === 0
+      ? '<div class="text-sm text-muted">Nog geen materialen</div>'
+      : myMats.map(m => `
+          <div class="mat-item">
+            <div class="mat-cb ${m.is_ready?'done':''}" onclick="toggleMaterial('${m.id}',${!m.is_ready})">${m.is_ready?'✓':''}</div>
+            <div class="mat-info">
+              <div class="mat-name ${m.is_ready?'done':''}">${esc(m.name)} ${m.quantity?`<span class="tag">${esc(m.quantity)}</span>`:''}  </div>
+              <div class="mat-detail">Neemt mee: ${memberName(m.bring_by_id)}</div>
+            </div>
+            <button class="mat-del" onclick="deleteMaterial('${m.id}')"><i class="fas fa-times"></i></button>
+          </div>
+        `).join('')
+    }
+    ${a.description?`<div class="sep"></div><div class="text-sm text-muted">${esc(a.description)}</div>`:''}
+  `;
+}
+
+function toggleActBody(id) {
+  const body = document.getElementById(`act-body-${id}`);
+  if (body) body.classList.toggle('open');
+}
+
+function openActModal(id) {
+  document.getElementById('act-id').value = '';
+  document.getElementById('modal-act-title').textContent = 'Nieuwe activiteit';
+  document.getElementById('act-name').value = '';
+  document.getElementById('act-day').value = '1';
+  document.getElementById('act-start').value = '';
+  document.getElementById('act-end').value = '';
+  document.getElementById('act-location').value = '';
+  document.getElementById('act-desc').value = '';
+  populateMemberSelects();
+  document.getElementById('act-responsible').value = '';
+  setPickedColor(COLORS[0]);
+
+  if (id) {
+    const a = state.activities.find(a => a.id === id);
+    if (!a) return;
+    document.getElementById('act-id').value       = a.id;
+    document.getElementById('modal-act-title').textContent = 'Activiteit bewerken';
+    document.getElementById('act-name').value     = a.name || '';
+    document.getElementById('act-day').value      = a.day_number || 1;
+    document.getElementById('act-start').value    = a.time_start || '';
+    document.getElementById('act-end').value      = a.time_end   || '';
+    document.getElementById('act-location').value = a.location   || '';
+    document.getElementById('act-desc').value     = a.description|| '';
+    document.getElementById('act-responsible').value = a.responsible_id || '';
+    setPickedColor(a.color || COLORS[0]);
+  }
+  openModal('modal-activity');
+}
+
+async function saveActivity() {
+  const name = document.getElementById('act-name').value.trim();
+  if (!name) return toast('Naam is verplicht', 'error');
+  const id = document.getElementById('act-id').value;
+  const data = {
+    event_id:       state.currentEvent.id,
+    name,
+    day_number:     parseInt(document.getElementById('act-day').value),
+    time_start:     document.getElementById('act-start').value || null,
+    time_end:       document.getElementById('act-end').value   || null,
+    location:       document.getElementById('act-location').value.trim() || null,
+    description:    document.getElementById('act-desc').value.trim() || null,
+    responsible_id: document.getElementById('act-responsible').value || null,
+    color:          selectedColor,
+  };
+  const res = id
+    ? await sb.from('activities').update(data).eq('id', id)
+    : await sb.from('activities').insert(data);
+  if (res.error) return toast('Fout: ' + res.error.message, 'error');
+  closeModal('modal-activity');
+  await loadEventData(state.currentEvent.id);
+  renderActivities();
+  toast('Activiteit opgeslagen!');
+}
+
+async function deleteActivity(id) {
+  if (!confirm('Activiteit verwijderen? Alle taken en materialen gaan ook weg.')) return;
+  await sb.from('activities').delete().eq('id', id);
+  await loadEventData(state.currentEvent.id);
+  renderActivities();
+  toast('Activiteit verwijderd');
+}
+
+// ─── TIMETABLE ────────────────────────────────────────
+function renderTimetable() {
+  const acts = state.activities;
+  const days = [...new Set(acts.map(a => a.day_number))].sort();
+
+  const dayTabsEl = document.getElementById('tl-day-tabs');
+  dayTabsEl.innerHTML = days.map(d =>
+    `<button class="day-tab ${d===tlDay?'active':''}" onclick="setTlDay(${d})">Dag ${d}</button>`
+  ).join('');
+
+  const dayActs = acts.filter(a => a.day_number === tlDay && a.time_start);
+  const container = document.getElementById('timetable-container');
+
+  if (dayActs.length === 0) {
+    container.innerHTML = `<div class="tt-no-act">Geen geplande activiteiten op dag ${tlDay}</div>`;
+    return;
+  }
+
+  const minH = 7, maxH = 23;
+  const hours = [];
+  for (let h = minH; h <= maxH; h++) hours.push(h);
+
+  const timeToMin = t => {
+    if (!t) return 0;
+    const [h,m] = t.split(':').map(Number);
+    return h*60+m;
+  };
+
+  container.innerHTML = `
+    <div class="timetable">
+      <div class="tt-grid">
+        <div>
+          ${hours.map(h => `<div class="tt-hour">${String(h).padStart(2,'0')}:00</div>`).join('')}
+        </div>
+        <div class="tt-col" style="position:relative;height:${(maxH-minH+1)*60}px;">
+          ${hours.map(h => `<div class="tt-slot"></div>`).join('')}
+          ${dayActs.map(a => {
+            const startMin = timeToMin(a.time_start);
+            const endMin   = a.time_end ? timeToMin(a.time_end) : startMin + 60;
+            const top    = (startMin - minH*60);
+            const height = Math.max(endMin - startMin, 30);
+            return `
+              <div class="tt-block" style="top:${top}px;height:${height}px;background:${a.color};color:#fff;opacity:.9;"
+                   onclick="toggleActBody('${a.id}');navigate('activities');setActView('lijst');" title="${esc(a.name)}">
+                <div class="tt-block-name">${esc(a.name)}</div>
+                <div class="tt-block-time">${formatTime(a.time_start)} – ${formatTime(a.time_end)}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function setTlDay(d) {
+  tlDay = d;
+  renderTimetable();
+}
+
+// ─── TASKS ────────────────────────────────────────────
+function renderTasks() {
+  populateMemberSelects();
+  populateActivitySelects();
+
+  const actFilter  = document.getElementById('tasks-filter-act')?.value  || '';
+  const whoFilter  = document.getElementById('tasks-filter-who')?.value  || '';
+  const statFilter = document.getElementById('tasks-filter-status')?.value || '';
+
+  const actSel = document.getElementById('tasks-filter-act');
+  if (actSel && actSel.options.length <= 1) {
+    state.activities.forEach(a => {
+      const opt = document.createElement('option');
+      opt.value = a.id; opt.textContent = a.name;
+      actSel.appendChild(opt);
+    });
+  }
+  const whoSel = document.getElementById('tasks-filter-who');
+  if (whoSel && whoSel.options.length <= 1) {
+    state.members.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.id; opt.textContent = m.name;
+      whoSel.appendChild(opt);
+    });
+  }
+
+  let tasks = state.tasks;
+  if (actFilter)  tasks = tasks.filter(t => t.activity_id === actFilter);
+  if (whoFilter)  tasks = tasks.filter(t => t.responsible_id === whoFilter);
+  if (statFilter === 'open') tasks = tasks.filter(t => !t.is_done);
+  if (statFilter === 'done') tasks = tasks.filter(t => t.is_done);
+
+  const byAct = {};
+  tasks.forEach(t => {
+    const key = t.activity_id || '__none';
+    if (!byAct[key]) byAct[key] = [];
+    byAct[key].push(t);
+  });
+
+  const doneCnt = state.tasks.filter(t => t.is_done).length;
+  const totalCnt = state.tasks.length;
+  const pct = totalCnt ? Math.round(doneCnt/totalCnt*100) : 0;
+
+  let html = `
+    <div class="card" style="margin-bottom:14px;">
+      <div class="flex-between">
+        <span class="text-sm fw-600">Voortgang: ${doneCnt}/${totalCnt} taken klaar (${pct}%)</span>
+        <span class="badge ${pct===100&&totalCnt>0?'badge-green':'badge-orange'}">${pct}%</span>
+      </div>
+      <div class="progress mt-2"><div class="progress-fill" style="width:${pct}%;background:var(--green)"></div></div>
+    </div>
+  `;
+
+  if (tasks.length === 0) {
+    html += `<div class="empty"><i class="fas fa-check-double"></i><p>Geen taken gevonden</p></div>`;
+  } else {
+    Object.keys(byAct).forEach(key => {
+      const actTasks = byAct[key];
+      const aName = key === '__none' ? 'Algemeen' : (activityName(key) || 'Activiteit');
+      const done = actTasks.filter(t => t.is_done).length;
+      html += `
+        <div class="card">
+          <div class="card-title">${esc(aName)} <span class="badge badge-gray">${done}/${actTasks.length}</span></div>
+          ${actTasks.map(t => `
+            <div class="task-item">
+              <div class="task-cb ${t.is_done?'done':''}" onclick="toggleTask('${t.id}',${!t.is_done})">${t.is_done?'✓':''}</div>
+              <div class="task-text ${t.is_done?'done':''}">${esc(t.description)}
+                ${t.notes?`<div class="text-xs text-muted">${esc(t.notes)}</div>`:''}
+              </div>
+              <div class="task-who">${memberName(t.responsible_id)}</div>
+              <button class="task-del" onclick="deleteTask('${t.id}')"><i class="fas fa-times"></i></button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    });
+  }
+  document.getElementById('tasks-overview').innerHTML = html;
+}
+
+function openTaskModal(activityId) {
+  document.getElementById('task-act-id').value = activityId;
+  document.getElementById('task-desc').value = '';
+  document.getElementById('task-notes').value = '';
+  populateMemberSelects();
+  document.getElementById('task-who').value = '';
+  openModal('modal-task');
+}
+
+async function saveTask() {
+  const desc = document.getElementById('task-desc').value.trim();
+  if (!desc) return toast('Omschrijving is verplicht', 'error');
+  const res = await sb.from('tasks').insert({
+    event_id:       state.currentEvent.id,
+    activity_id:    document.getElementById('task-act-id').value || null,
+    description:    desc,
+    responsible_id: document.getElementById('task-who').value || null,
+    notes:          document.getElementById('task-notes').value.trim() || null,
+  });
+  if (res.error) return toast('Fout: ' + res.error.message, 'error');
+  closeModal('modal-task');
+  await loadEventData(state.currentEvent.id);
+  renderActivities();
+  renderTasks();
+  toast('Taak toegevoegd!');
+}
+
+async function toggleTask(id, done) {
+  await sb.from('tasks').update({ is_done: done, done_at: done ? new Date().toISOString() : null }).eq('id', id);
+  const t = state.tasks.find(t => t.id === id);
+  if (t) { t.is_done = done; t.done_at = done ? new Date().toISOString() : null; }
+  renderSection(currentSection);
+}
+
+async function deleteTask(id) {
+  await sb.from('tasks').delete().eq('id', id);
+  state.tasks = state.tasks.filter(t => t.id !== id);
+  renderSection(currentSection);
+}
+
+// ─── MATERIALS ────────────────────────────────────────
+function renderMaterials() {
+  const whoFilter = document.getElementById('mats-filter-who')?.value || '';
+  const actFilter = document.getElementById('mats-filter-act')?.value || '';
+
+  const whoSel = document.getElementById('mats-filter-who');
+  if (whoSel && whoSel.options.length <= 1) {
+    state.members.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.id; opt.textContent = m.name;
+      whoSel.appendChild(opt);
+    });
+  }
+  const actSel = document.getElementById('mats-filter-act');
+  if (actSel && actSel.options.length <= 1) {
+    state.activities.forEach(a => {
+      const opt = document.createElement('option');
+      opt.value = a.id; opt.textContent = a.name;
+      actSel.appendChild(opt);
+    });
+  }
+
+  let mats = state.materials;
+  if (whoFilter) mats = mats.filter(m => m.bring_by_id === whoFilter);
+  if (actFilter) mats = mats.filter(m => m.activity_id === actFilter);
+
+  const ready = mats.filter(m => m.is_ready).length;
+  const pct = mats.length ? Math.round(ready/mats.length*100) : 0;
+
+  const byAct = {};
+  mats.forEach(m => {
+    const key = m.activity_id || '__none';
+    if (!byAct[key]) byAct[key] = [];
+    byAct[key].push(m);
+  });
+
+  let html = `
+    <div class="card mb-2">
+      <div class="flex-between">
+        <span class="text-sm fw-600">Klaar: ${ready}/${mats.length}</span>
+        <span class="badge ${pct===100&&mats.length>0?'badge-green':'badge-orange'}">${pct}%</span>
+      </div>
+      <div class="progress mt-2"><div class="progress-fill" style="width:${pct}%;background:var(--green)"></div></div>
+    </div>
+  `;
+
+  if (mats.length === 0) {
+    html += `<div class="empty"><i class="fas fa-box-open"></i><p>Geen materialen gevonden</p></div>`;
+  } else {
+    Object.keys(byAct).forEach(key => {
+      const items = byAct[key];
+      const aName = key === '__none' ? 'Algemeen' : (activityName(key) || 'Activiteit');
+      const doneC = items.filter(m => m.is_ready).length;
+      html += `
+        <div class="card">
+          <div class="card-title">${esc(aName)} <span class="badge badge-gray">${doneC}/${items.length}</span></div>
+          ${items.map(m => `
+            <div class="mat-item">
+              <div class="mat-cb ${m.is_ready?'done':''}" onclick="toggleMaterial('${m.id}',${!m.is_ready})">${m.is_ready?'✓':''}</div>
+              <div class="mat-info">
+                <div class="mat-name ${m.is_ready?'done':''}">${esc(m.name)} ${m.quantity?`<span class="tag">${esc(m.quantity)}</span>`:''}  </div>
+                <div class="mat-detail">
+                  Neemt mee: <strong>${memberName(m.bring_by_id)}</strong>
+                  ${m.notes?` · ${esc(m.notes)}`:''}
+                </div>
+              </div>
+              <button class="mat-del" onclick="deleteMaterial('${m.id}')"><i class="fas fa-times"></i></button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    });
+  }
+  document.getElementById('materials-overview').innerHTML = html;
+}
+
+function openMatModal(activityId) {
+  document.getElementById('mat-act-id').value = activityId;
+  document.getElementById('mat-name').value = '';
+  document.getElementById('mat-qty').value = '';
+  document.getElementById('mat-notes').value = '';
+  populateMemberSelects();
+  document.getElementById('mat-who').value = '';
+  openModal('modal-material');
+}
+
+async function saveMaterial() {
+  const name = document.getElementById('mat-name').value.trim();
+  if (!name) return toast('Item naam is verplicht', 'error');
+  const res = await sb.from('materials').insert({
+    event_id:    state.currentEvent.id,
+    activity_id: document.getElementById('mat-act-id').value || null,
+    name,
+    quantity:    document.getElementById('mat-qty').value.trim() || null,
+    bring_by_id: document.getElementById('mat-who').value || null,
+    notes:       document.getElementById('mat-notes').value.trim() || null,
+  });
+  if (res.error) return toast('Fout: ' + res.error.message, 'error');
+  closeModal('modal-material');
+  await loadEventData(state.currentEvent.id);
+  renderActivities();
+  renderMaterials();
+  toast('Materiaal toegevoegd!');
+}
+
+async function toggleMaterial(id, ready) {
+  await sb.from('materials').update({ is_ready: ready }).eq('id', id);
+  const m = state.materials.find(m => m.id === id);
+  if (m) m.is_ready = ready;
+  renderSection(currentSection);
+}
+
+async function deleteMaterial(id) {
+  await sb.from('materials').delete().eq('id', id);
+  state.materials = state.materials.filter(m => m.id !== id);
+  renderSection(currentSection);
+}
+
+// ─── MEMBERS ──────────────────────────────────────────
+function renderMembers() {
+  const coming   = state.registrations.filter(r => r.is_coming);
+  const persons  = totalPersons();
+  const notComing = state.members.filter(m => {
+    const r = getRegistration(m.id);
+    return !r || !r.is_coming;
+  }).length;
+
+  document.getElementById('members-stats').innerHTML = `
+    <div class="stat">
+      <div class="stat-val">${coming.length}</div>
+      <div class="stat-lbl">Leden gaan mee</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">${persons}</div>
+      <div class="stat-lbl">Totaal personen (incl. partner/kinderen)</div>
+    </div>
+  `;
+
+  if (state.members.length === 0) {
+    document.getElementById('members-list').innerHTML =
+      `<div class="empty"><i class="fas fa-users"></i><p>Nog geen leden. Voeg leden toe om te beginnen.</p></div>`;
+    return;
+  }
+
+  const sorted = [...state.members].sort((a,b) => {
+    const ra = getRegistration(a.id);
+    const rb = getRegistration(b.id);
+    const ac = ra && ra.is_coming ? 1 : 0;
+    const bc = rb && rb.is_coming ? 1 : 0;
+    return bc - ac || a.name.localeCompare(b.name);
+  });
+
+  document.getElementById('members-list').innerHTML = sorted.map(m => {
+    const reg = getRegistration(m.id);
+    const isComing = reg && reg.is_coming;
+    const details = [];
+    if (isComing) {
+      if (reg.bring_partner) details.push('+ partner');
+      if (reg.children_count > 0) details.push(`+ ${reg.children_count} kind${reg.children_count>1?'eren':''}`);
+      const total = 1 + (reg.bring_partner?1:0) + (reg.children_count||0);
+      details.push(`${total} persoon${total>1?'en':''}`);
+    }
+    return `
+      <div class="member-card">
+        <div class="member-avatar" style="background:${isComing?'var(--green)':'var(--card2)'}">
+          ${initials(m.name)}
+        </div>
+        <div class="member-info">
+          <div class="member-name">
+            ${esc(m.name)}
+            ${m.is_committee?'<span class="badge badge-blue" style="margin-left:6px;">Commissie</span>':''}
+          </div>
+          <div class="member-detail">
+            ${isComing
+              ? `<span style="color:var(--green)"><i class="fas fa-check"></i> Gaat mee</span>${details.length?' · '+details.join(' · '):''}`
+              : '<span style="color:var(--muted)">Nog niet aangemeld</span>'
+            }
+            ${reg && reg.notes ? ` · <em>${esc(reg.notes)}</em>` : ''}
+          </div>
+        </div>
+        <div class="member-actions">
+          <button class="btn btn-sm btn-ghost" onclick="openRegModal('${m.id}')">
+            <i class="fas fa-calendar-check"></i> Aanwezigheid
+          </button>
+          <button class="btn btn-sm btn-ghost" onclick="editMember('${m.id}')"><i class="fas fa-pen"></i></button>
+          <button class="btn btn-sm btn-ghost" onclick="deleteMember('${m.id}')" style="color:var(--red)"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openRegModal(memberId) {
+  const m = state.members.find(m => m.id === memberId);
+  const reg = getRegistration(memberId);
+  document.getElementById('reg-member-id').value   = memberId;
+  document.getElementById('modal-reg-title').textContent = `Aanwezigheid: ${m.name}`;
+  document.getElementById('reg-coming').checked    = reg ? reg.is_coming   : false;
+  document.getElementById('reg-partner').checked   = reg ? reg.bring_partner : false;
+  document.getElementById('reg-children').value    = reg ? (reg.children_count||0) : 0;
+  document.getElementById('reg-notes').value       = reg ? (reg.notes||'')  : '';
+  openModal('modal-registration');
+}
+
+async function saveRegistration() {
+  const memberId = document.getElementById('reg-member-id').value;
+  const data = {
+    event_id:       state.currentEvent.id,
+    member_id:      memberId,
+    is_coming:      document.getElementById('reg-coming').checked,
+    bring_partner:  document.getElementById('reg-partner').checked,
+    children_count: parseInt(document.getElementById('reg-children').value)||0,
+    notes:          document.getElementById('reg-notes').value.trim()||null,
+  };
+  const existing = getRegistration(memberId);
+  const res = existing
+    ? await sb.from('event_registrations').update(data).eq('id', existing.id)
+    : await sb.from('event_registrations').insert(data);
+  if (res.error) return toast('Fout: ' + res.error.message, 'error');
+  closeModal('modal-registration');
+  await loadEventData(state.currentEvent.id);
+  renderMembers();
+  renderDashboard();
+  toast('Aanwezigheid bijgewerkt!');
+}
+
+function editMember(id) {
+  const m = state.members.find(m => m.id === id);
+  document.getElementById('member-id').value = m.id;
+  document.getElementById('modal-member-title').textContent = 'Lid bewerken';
+  document.getElementById('member-name').value = m.name;
+  document.getElementById('member-committee').checked = m.is_committee;
+  document.getElementById('member-notes').value = m.notes || '';
+  openModal('modal-member');
+}
+
+async function saveMember() {
+  const name = document.getElementById('member-name').value.trim();
+  if (!name) return toast('Naam is verplicht', 'error');
+  const id = document.getElementById('member-id').value;
+  const data = {
+    name,
+    is_committee: document.getElementById('member-committee').checked,
+    notes: document.getElementById('member-notes').value.trim() || null,
+  };
+
+  // Reset form for next use
+  document.getElementById('member-id').value = '';
+  document.getElementById('modal-member-title').textContent = 'Lid toevoegen';
+
+  const res = id
+    ? await sb.from('members').update(data).eq('id', id)
+    : await sb.from('members').insert(data);
+  if (res.error) return toast('Fout: ' + res.error.message, 'error');
+  closeModal('modal-member');
+  document.getElementById('member-name').value = '';
+  document.getElementById('member-committee').checked = false;
+  document.getElementById('member-notes').value = '';
+  await loadEventData(state.currentEvent.id);
+  renderMembers();
+  populateMemberSelects();
+  toast('Lid opgeslagen!');
+}
+
+async function deleteMember(id) {
+  if (!confirm('Lid verwijderen? Taken en registraties worden ook verwijderd.')) return;
+  await sb.from('members').delete().eq('id', id);
+  await loadEventData(state.currentEvent.id);
+  renderMembers();
+}
+
+// ─── BUDGET ───────────────────────────────────────────
+function renderBudget() {
+  populateMemberSelects();
+  const exps = state.expenses;
+  const total = exps.reduce((s,e) => s + parseFloat(e.amount||0), 0);
+  const persons = totalPersons();
+  const perPerson = persons > 0 ? total / persons : 0;
+
+  document.getElementById('budget-summary').innerHTML = `
+    <div class="cost-hero">
+      <div style="font-size:0.85rem;opacity:.85;margin-bottom:4px;">Totale kosten</div>
+      <div class="cost-hero-val">${fmtAmount(total)}</div>
+      <div class="cost-hero-sub">
+        ${persons > 0
+          ? `${fmtAmount(perPerson)} per persoon · ${persons} personen`
+          : 'Geen deelnemers aangemeld'}
+      </div>
+    </div>
+  `;
+
+  // Expense list
+  document.getElementById('expense-list').innerHTML = exps.length === 0
+    ? '<div class="empty"><i class="fas fa-receipt"></i><p>Nog geen uitgaven</p></div>'
+    : exps.map(e => `
+        <div class="exp-item">
+          <div class="exp-info">
+            <div class="exp-desc">${esc(e.description)}</div>
+            <div class="exp-meta">
+              <i class="fas ${CAT_ICONS[e.category]||'fa-tag'} cat-${e.category}"></i>
+              ${CAT_LABELS[e.category]||e.category} · Betaald door: <strong>${memberName(e.paid_by_id)}</strong>
+              ${e.expense_date?' · '+e.expense_date:''}
+            </div>
+          </div>
+          <div class="exp-amount">${fmtAmount(e.amount)}</div>
+          <button class="exp-del" onclick="deleteExpense('${e.id}')"><i class="fas fa-times"></i></button>
+        </div>
+      `).join('');
+
+  // Settlement
+  const balances = {};
+  state.members.forEach(m => { balances[m.id] = 0; });
+  exps.forEach(e => {
+    if (e.paid_by_id) balances[e.paid_by_id] = (balances[e.paid_by_id]||0) + parseFloat(e.amount||0);
+  });
+  const fair = total / (state.members.length || 1);
+  const settlements = [];
+  const givers = [], takers = [];
+  state.members.forEach(m => {
+    const diff = (balances[m.id]||0) - fair;
+    if (diff > 0.01) givers.push({ id:m.id, name:m.name, amt:diff });
+    else if (diff < -0.01) takers.push({ id:m.id, name:m.name, amt:-diff });
+  });
+  givers.sort((a,b) => b.amt-a.amt);
+  takers.sort((a,b) => b.amt-a.amt);
+  let gi=0, ti=0;
+  const gi2 = givers.map(g => ({...g})), ti2 = takers.map(t => ({...t}));
+  while(gi<gi2.length && ti<ti2.length) {
+    const amt = Math.min(gi2[gi].amt, ti2[ti].amt);
+    settlements.push({ from: ti2[ti].name, to: gi2[gi].name, amt });
+    gi2[gi].amt -= amt; ti2[ti].amt -= amt;
+    if (gi2[gi].amt < 0.01) gi++;
+    if (ti2[ti].amt < 0.01) ti++;
+  }
+
+  document.getElementById('settlement-list').innerHTML = settlements.length === 0
+    ? '<div class="text-sm text-muted">Geen verrekening nodig</div>'
+    : settlements.map(s => `
+        <div class="settlement-item">
+          <span><strong>${esc(s.from)}</strong> betaalt aan <strong>${esc(s.to)}</strong></span>
+          <span style="color:var(--accent2);font-weight:700;">${fmtAmount(s.amt)}</span>
+        </div>
+      `).join('');
+
+  // Category breakdown
+  const catTotals = {};
+  exps.forEach(e => {
+    const c = e.category || 'overig';
+    catTotals[c] = (catTotals[c]||0) + parseFloat(e.amount||0);
+  });
+  document.getElementById('category-breakdown').innerHTML = Object.keys(catTotals).length === 0
+    ? '<div class="text-sm text-muted">Geen data</div>'
+    : Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).map(([cat,amt]) => `
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <span class="text-sm flex-center">
+            <i class="fas ${CAT_ICONS[cat]||'fa-tag'} cat-${cat}"></i>
+            ${CAT_LABELS[cat]||cat}
+          </span>
+          <div style="flex:1;margin:0 12px;">
+            <div class="progress" style="height:4px;">
+              <div class="progress-fill" style="width:${Math.round(amt/total*100)}%;background:var(--accent)"></div>
+            </div>
+          </div>
+          <span class="text-sm fw-600">${fmtAmount(amt)}</span>
+        </div>
+      `).join('');
+}
+
+function openExpenseModal() {
+  document.getElementById('exp-id').value = '';
+  document.getElementById('modal-exp-title').textContent = 'Uitgave toevoegen';
+  document.getElementById('exp-desc').value = '';
+  document.getElementById('exp-amount').value = '';
+  document.getElementById('exp-category').value = 'overig';
+  document.getElementById('exp-date').value = new Date().toISOString().split('T')[0];
+  populateMemberSelects();
+  document.getElementById('exp-paid-by').value = '';
+  const actSel = document.getElementById('exp-activity');
+  actSel.innerHTML = '<option value="">— geen —</option>' +
+    state.activities.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  openModal('modal-expense');
+}
+
+async function saveExpense() {
+  const desc   = document.getElementById('exp-desc').value.trim();
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  const paidBy = document.getElementById('exp-paid-by').value;
+  if (!desc || isNaN(amount) || !paidBy) return toast('Vul alle verplichte velden in', 'error');
+  const id = document.getElementById('exp-id').value;
+  const data = {
+    event_id:    state.currentEvent.id,
+    description: desc,
+    amount,
+    paid_by_id:  paidBy,
+    category:    document.getElementById('exp-category').value,
+    expense_date:document.getElementById('exp-date').value || null,
+    activity_id: document.getElementById('exp-activity').value || null,
+  };
+  const res = id
+    ? await sb.from('expenses').update(data).eq('id', id)
+    : await sb.from('expenses').insert(data);
+  if (res.error) return toast('Fout: ' + res.error.message, 'error');
+  closeModal('modal-expense');
+  await loadEventData(state.currentEvent.id);
+  renderBudget();
+  toast('Uitgave opgeslagen!');
+}
+
+async function deleteExpense(id) {
+  if (!confirm('Uitgave verwijderen?')) return;
+  await sb.from('expenses').delete().eq('id', id);
+  await loadEventData(state.currentEvent.id);
+  renderBudget();
+  toast('Uitgave verwijderd');
+}
+
+// ─── POPULATE SELECTS ─────────────────────────────────
+function populateMemberSelects() {
+  const selects = ['act-responsible','task-who','mat-who','exp-paid-by','reg-member-id'];
+  selects.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const cur = el.value;
+    el.innerHTML = `<option value="">— ${id==='exp-paid-by'?'kies persoon':'niemand'} —</option>` +
+      state.members.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+    if (cur) el.value = cur;
+  });
+}
+
+function populateActivitySelects() {
+  // already done inline where needed
+}
+
+// ─── ESC HTML ─────────────────────────────────────────
+function esc(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+// ─── CLOSE MODAL ON OVERLAY CLICK ─────────────────────
+document.querySelectorAll('.overlay').forEach(el => {
+  el.addEventListener('click', e => {
+    if (e.target === el) el.classList.remove('open');
+  });
+});
+
+// ─── START ────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

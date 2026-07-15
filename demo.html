@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CB Event Planner – Demo</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --bg:#0f0f1a; --surface:#1a1a2e; --card:#16213e; --card2:#0f3460;
+      --accent:#e94560; --accent2:#f5a623; --green:#4caf50; --red:#f44336;
+      --orange:#ff9800; --blue:#2196f3; --purple:#9c27b0; --teal:#009688;
+      --text:#e8e8f0; --muted:#8888a8; --border:rgba(255,255,255,0.09);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+    /* DEMO BANNER */
+    .demo-bar{background:linear-gradient(90deg,#f5a623,#e94560);padding:8px 16px;text-align:center;font-size:0.8rem;font-weight:600;letter-spacing:.3px;}
+    .demo-bar span{opacity:.85;font-weight:400;}
+
+    /* HEADER */
+    header{background:var(--surface);border-bottom:2px solid var(--accent);position:sticky;top:0;z-index:100;}
+    .header-inner{max-width:1300px;margin:0 auto;display:flex;align-items:center;height:58px;padding:0 16px;gap:16px;}
+    .logo{font-size:1rem;font-weight:800;color:var(--accent);letter-spacing:1px;white-space:nowrap;}
+    .logo span{color:var(--text);}
+    .event-pill{background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:8px;padding:5px 12px;font-size:0.8rem;color:var(--text);}
+    nav{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none;}
+    nav::-webkit-scrollbar{display:none;}
+    nav button{background:none;border:none;color:var(--muted);padding:8px 12px;border-radius:7px;cursor:pointer;font-size:0.8rem;white-space:nowrap;transition:all .2s;display:flex;align-items:center;gap:5px;}
+    nav button:hover{background:rgba(255,255,255,.06);color:var(--text);}
+    nav button.active{background:var(--accent);color:#fff;}
+
+    /* MAIN */
+    main{max-width:1300px;margin:0 auto;padding:20px 16px;}
+    .section{display:none;} .section.active{display:block;}
+
+    /* CARDS */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px;}
+    .card-title{font-size:0.95rem;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+
+    /* GRID */
+    .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+    .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+    @media(max-width:800px){.grid-4{grid-template-columns:repeat(2,1fr);}}
+    @media(max-width:500px){.grid-2,.grid-4{grid-template-columns:1fr;}}
+
+    /* STATS */
+    .stat{background:var(--card);border-radius:12px;padding:18px;text-align:center;}
+    .stat-val{font-size:2rem;font-weight:700;color:var(--accent);}
+    .stat-lbl{font-size:0.75rem;color:var(--muted);margin-top:3px;}
+
+    /* BUTTONS */
+    .btn{padding:8px 16px;border-radius:8px;border:none;cursor:pointer;font-size:0.83rem;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:all .2s;}
+    .btn-primary{background:var(--accent);color:#fff;} .btn-primary:hover{background:#c73652;}
+    .btn-secondary{background:rgba(255,255,255,.09);color:var(--text);}
+    .btn-secondary:hover{background:rgba(255,255,255,.14);}
+    .btn-ghost{background:none;border:1px solid var(--border);color:var(--muted);}
+    .btn-ghost:hover{background:rgba(255,255,255,.05);color:var(--text);}
+    .btn-sm{padding:4px 10px;font-size:0.76rem;} .btn-xs{padding:2px 7px;font-size:0.72rem;}
+
+    /* FORMS */
+    .form-group{margin-bottom:12px;}
+    .form-group label{display:block;font-size:0.78rem;color:var(--muted);margin-bottom:5px;}
+    input,select,textarea{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:0.87rem;outline:none;transition:border-color .2s;}
+    input:focus,select:focus,textarea:focus{border-color:var(--accent);}
+    select option{background:var(--surface);color:var(--text);}
+    textarea{resize:vertical;min-height:70px;}
+    .form-row{display:flex;gap:10px;} .form-row .form-group{flex:1;}
+    input[type=checkbox]{width:auto;}
+    .toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+    .toggle-row label{margin:0;color:var(--text);font-size:0.85rem;}
+
+    /* MODAL */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:300;display:none;align-items:center;justify-content:center;padding:16px;}
+    .overlay.open{display:flex;}
+    .modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;}
+    .modal-lg{max-width:680px;}
+    .modal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+    .modal-hd h3{font-size:1rem;font-weight:600;}
+    .modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.1rem;padding:4px;}
+    .modal-ft{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--border);}
+
+    /* SEC HEADER */
+    .sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
+    .sec-hd h2{font-size:1.3rem;font-weight:700;}
+    .sec-hd-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+
+    /* BADGES */
+    .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.7rem;font-weight:600;}
+    .badge-green{background:rgba(76,175,80,.2);color:var(--green);}
+    .badge-red{background:rgba(244,67,54,.2);color:var(--red);}
+    .badge-orange{background:rgba(255,152,0,.2);color:var(--orange);}
+    .badge-blue{background:rgba(33,150,243,.2);color:var(--blue);}
+    .badge-gray{background:rgba(255,255,255,.07);color:var(--muted);}
+
+    /* PROGRESS */
+    .progress{height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin-top:10px;}
+    .progress-fill{height:100%;border-radius:3px;transition:width .4s;}
+
+    /* ACTIVITY CARD */
+    .act-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;}
+    .act-card-header{padding:14px 16px;display:flex;align-items:flex-start;gap:12px;cursor:pointer;}
+    .act-color-bar{width:4px;border-radius:2px;min-height:40px;flex-shrink:0;}
+    .act-info{flex:1;min-width:0;}
+    .act-name{font-weight:600;font-size:0.95rem;}
+    .act-meta{font-size:0.76rem;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;gap:10px;}
+    .act-meta i{width:14px;}
+    .act-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+    .act-body{border-top:1px solid var(--border);padding:14px 16px;display:none;}
+    .act-body.open{display:block;}
+    .act-actions{display:flex;gap:6px;flex-shrink:0;}
+    .act-section-title{font-size:0.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;margin-top:14px;}
+    .act-section-title:first-child{margin-top:0;}
+
+    /* TASK */
+    .task-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);}
+    .task-item:last-child{border-bottom:none;}
+    .task-cb{width:20px;height:20px;min-width:20px;border-radius:50%;border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;font-size:11px;color:transparent;}
+    .task-cb.done{background:var(--green);border-color:var(--green);color:#fff;}
+    .task-text{flex:1;font-size:0.85rem;} .task-text.done{text-decoration:line-through;color:var(--muted);}
+    .task-who{font-size:0.72rem;color:var(--muted);white-space:nowrap;}
+    .task-del{opacity:0;background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.75rem;padding:2px 5px;border-radius:4px;}
+    .task-item:hover .task-del{opacity:1;} .task-del:hover{color:var(--red);}
+
+    /* MATERIAL */
+    .mat-item{display:flex;align-items:center;gap:10px;padding:7px 10px;background:var(--card);border-radius:8px;margin-bottom:5px;}
+    .mat-cb{width:18px;height:18px;min-width:18px;border-radius:4px;border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;color:transparent;transition:all .2s;flex-shrink:0;}
+    .mat-cb.done{background:var(--green);border-color:var(--green);color:#fff;}
+    .mat-info{flex:1;min-width:0;}
+    .mat-name{font-size:0.85rem;} .mat-name.done{text-decoration:line-through;color:var(--muted);}
+    .mat-detail{font-size:0.72rem;color:var(--muted);}
+    .mat-del{opacity:0;background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.75rem;padding:2px 5px;}
+    .mat-item:hover .mat-del{opacity:1;} .mat-del:hover{color:var(--red);}
+
+    /* TIMETABLE */
+    .day-tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;}
+    .day-tab{padding:7px 18px;border-radius:8px;border:1px solid var(--border);background:none;color:var(--muted);cursor:pointer;font-size:0.82rem;white-space:nowrap;transition:all .2s;}
+    .day-tab.active{border-color:var(--accent);color:var(--accent);background:rgba(233,69,96,.1);}
+    .tt-grid{display:grid;grid-template-columns:52px 1fr;}
+    .tt-hour{font-size:0.7rem;color:var(--muted);padding:0 8px;height:60px;display:flex;align-items:flex-start;padding-top:4px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);background:var(--surface);}
+    .tt-col{position:relative;}
+    .tt-slot{height:60px;border-bottom:1px solid var(--border);}
+    .tt-block{position:absolute;left:4px;right:4px;border-radius:6px;padding:4px 8px;overflow:hidden;cursor:pointer;z-index:2;}
+    .tt-block-name{font-size:0.75rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .tt-block-time{font-size:0.65rem;opacity:.8;}
+    .tt-no-act{display:flex;align-items:center;justify-content:center;height:100px;color:var(--muted);font-size:0.85rem;}
+
+    /* MEMBER */
+    .member-card{background:var(--card);border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+    .member-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.9rem;flex-shrink:0;}
+    .member-info{flex:1;min-width:0;}
+    .member-name{font-weight:600;font-size:0.9rem;}
+    .member-detail{font-size:0.75rem;color:var(--muted);margin-top:2px;}
+    .member-actions{display:flex;gap:6px;}
+
+    /* EXPENSE */
+    .exp-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+    .exp-item:last-child{border-bottom:none;}
+    .exp-info{flex:1;min-width:0;}
+    .exp-desc{font-size:0.87rem;font-weight:500;}
+    .exp-meta{font-size:0.72rem;color:var(--muted);margin-top:2px;}
+    .exp-amount{font-weight:700;color:var(--accent2);white-space:nowrap;}
+    .exp-del{opacity:0;background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.75rem;padding:2px 5px;}
+    .exp-item:hover .exp-del{opacity:1;} .exp-del:hover{color:var(--red);}
+
+    /* COST */
+    .cost-hero{background:linear-gradient(135deg,var(--accent),#9c27b0);border-radius:14px;padding:24px;text-align:center;margin-bottom:16px;}
+    .cost-hero-val{font-size:2.8rem;font-weight:800;}
+    .cost-hero-sub{font-size:0.85rem;opacity:.85;margin-top:4px;}
+    .settlement-item{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--card);border-radius:8px;margin-bottom:6px;font-size:0.85rem;}
+
+    /* EMPTY */
+    .empty{text-align:center;padding:48px 20px;color:var(--muted);}
+    .empty i{font-size:2.5rem;margin-bottom:14px;display:block;opacity:.4;}
+    .empty p{font-size:0.88rem;}
+
+    /* TOAST */
+    #toast-container{position:fixed;bottom:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px;}
+    .toast{background:var(--card2);border-left:3px solid var(--green);border-radius:8px;padding:10px 16px;font-size:0.83rem;animation:fadeIn .3s ease;min-width:200px;}
+    .toast.error{border-color:var(--red);}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+    /* MISC */
+    .sep{border:none;border-top:1px solid var(--border);margin:14px 0;}
+    .tag{display:inline-block;padding:2px 8px;background:rgba(255,255,255,.07);border-radius:4px;font-size:.7rem;color:var(--muted);}
+    .flex-between{display:flex;justify-content:space-between;align-items:center;}
+    .flex-center{display:flex;align-items:center;gap:8px;}
+    .text-muted{color:var(--muted);} .text-sm{font-size:0.82rem;} .text-xs{font-size:0.73rem;}
+    .mt-2{margin-top:8px;} .mt-3{margin-top:14px;} .mb-2{margin-bottom:8px;} .fw-600{font-weight:600;}
+    ::-webkit-scrollbar{width:5px;height:5px;}
+    ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px;}
+    .color-picker-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+    .color-dot{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .15s;}
+    .color-dot.selected{border-color:#fff;transform:scale(1.15);}
+    .cat-accommodation{color:#9c27b0;} .cat-food{color:#ff9800;} .cat-activity{color:#2196f3;} .cat-transport{color:#4caf50;} .cat-overig{color:#8888a8;}
+  </style>
+</head>
+<body>
+
+<div class="demo-bar">
+  ⚡ DEMO MODUS — Alle data wordt lokaal opgeslagen in je browser
+  <span> · Klaar om online te gaan? Zie de handleiding.</span>
+</div>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">⛓ CHAINED <span>BROTHERS</span></div>
+    <div class="event-pill" id="event-pill">Weekend Uitje 2025</div>
+    <nav>
+      <button data-nav="dashboard" onclick="navigate('dashboard')" class="active"><i class="fas fa-home"></i> Dashboard</button>
+      <button data-nav="activities" onclick="navigate('activities')"><i class="fas fa-calendar-alt"></i> Activiteiten</button>
+      <button data-nav="tasks" onclick="navigate('tasks')"><i class="fas fa-tasks"></i> Taken</button>
+      <button data-nav="materials" onclick="navigate('materials')"><i class="fas fa-box-open"></i> Materialen</button>
+      <button data-nav="members" onclick="navigate('members')"><i class="fas fa-users"></i> Deelnemers</button>
+      <button data-nav="budget" onclick="navigate('budget')"><i class="fas fa-euro-sign"></i> Kosten</button>
+    </nav>
+    <button class="btn btn-sm btn-ghost" onclick="if(confirm('Demo data herstellen?')){resetDemo();}" title="Demo herstellen">
+      <i class="fas fa-rotate-left"></i>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- DASHBOARD -->
+  <div class="section active" id="s-dashboard">
+    <div class="sec-hd">
+      <div>
+        <h2 id="dash-title">Weekend Uitje 2025</h2>
+        <div class="text-sm text-muted" id="dash-meta"></div>
+      </div>
+      <button class="btn btn-sm btn-ghost" onclick="openModal('modal-event')"><i class="fas fa-pen"></i> Bewerk</button>
+    </div>
+    <div class="grid-4 mb-2" id="dash-stats"></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><i class="fas fa-tasks" style="color:var(--accent)"></i> Openstaande taken</div>
+        <div id="dash-open-tasks"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="fas fa-box-open" style="color:var(--accent2)"></i> Materialen niet klaar</div>
+        <div id="dash-open-mats"></div>
+      </div>
+    </div>
+    <div class="card mt-2">
+      <div class="card-title"><i class="fas fa-clock" style="color:var(--blue)"></i> Planning overzicht</div>
+      <div id="dash-schedule"></div>
+    </div>
+  </div>
+
+  <!-- ACTIVITEITEN -->
+  <div class="section" id="s-activities">
+    <div class="sec-hd">
+      <h2>Activiteiten</h2>
+      <div class="sec-hd-actions">
+        <div class="day-tabs" style="margin-bottom:0">
+          <button class="day-tab active" data-view="lijst" onclick="setActView('lijst')"><i class="fas fa-list"></i> Lijst</button>
+          <button class="day-tab" data-view="tijdlijn" onclick="setActView('tijdlijn')"><i class="fas fa-clock"></i> Tijdlijn</button>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openActModal()"><i class="fas fa-plus"></i> Activiteit</button>
+      </div>
+    </div>
+    <div id="act-list-view"><div id="activities-list"></div></div>
+    <div id="act-timeline-view" style="display:none;">
+      <div class="day-tabs" id="tl-day-tabs"></div>
+      <div class="card" style="padding:0;overflow:hidden;"><div id="timetable-container"></div></div>
+    </div>
+  </div>
+
+  <!-- TAKEN -->
+  <div class="section" id="s-tasks">
+    <div class="sec-hd">
+      <h2>Alle taken</h2>
+      <div class="sec-hd-actions">
+        <select id="tasks-filter-act" class="btn btn-ghost btn-sm" onchange="renderTasks()"><option value="">Alle activiteiten</option></select>
+        <select id="tasks-filter-who" class="btn btn-ghost btn-sm" onchange="renderTasks()"><option value="">Alle personen</option></select>
+        <select id="tasks-filter-status" class="btn btn-ghost btn-sm" onchange="renderTasks()">
+          <option value="">Alle taken</option><option value="open">Open</option><option value="done">Klaar</option>
+        </select>
+      </div>
+    </div>
+    <div id="tasks-overview"></div>
+  </div>
+
+  <!-- MATERIALEN -->
+  <div class="section" id="s-materials">
+    <div class="sec-hd">
+      <h2>Materialen & Spullen</h2>
+      <div class="sec-hd-actions">
+        <select id="mats-filter-who" class="btn btn-ghost btn-sm" onchange="renderMaterials()"><option value="">Alle personen</option></select>
+        <select id="mats-filter-act" class="btn btn-ghost btn-sm" onchange="renderMaterials()"><option value="">Alle activiteiten</option></select>
+      </div>
+    </div>
+    <div id="materials-overview"></div>
+  </div>
+
+  <!-- DEELNEMERS -->
+  <div class="section" id="s-members">
+    <div class="sec-hd">
+      <h2>Deelnemers</h2>
+      <button class="btn btn-secondary btn-sm" onclick="openMemberModal()"><i class="fas fa-user-plus"></i> Lid toevoegen</button>
+    </div>
+    <div class="grid-2 mb-2" id="members-stats"></div>
+    <div id="members-list"></div>
+  </div>
+
+  <!-- KOSTEN -->
+  <div class="section" id="s-budget">
+    <div class="sec-hd">
+      <h2>Kosten & Budget</h2>
+      <button class="btn btn-primary btn-sm" onclick="openExpenseModal()"><i class="fas fa-plus"></i> Uitgave</button>
+    </div>
+    <div id="budget-summary"></div>
+    <div class="grid-2 mt-2">
+      <div class="card">
+        <div class="card-title"><i class="fas fa-receipt" style="color:var(--accent2)"></i> Alle uitgaven</div>
+        <div id="expense-list"></div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title"><i class="fas fa-balance-scale" style="color:var(--blue)"></i> Verrekening</div>
+          <div id="settlement-list"></div>
+        </div>
+        <div class="card mt-2">
+          <div class="card-title"><i class="fas fa-chart-pie" style="color:var(--purple)"></i> Per categorie</div>
+          <div id="category-breakdown"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="toast-container"></div>
+
+<!-- ══════════ MODALS ══════════ -->
+<div class="overlay" id="modal-event">
+  <div class="modal">
+    <div class="modal-hd"><h3>Evenement bewerken</h3><button class="modal-close" onclick="closeModal('modal-event')"><i class="fas fa-times"></i></button></div>
+    <div class="form-group"><label>Naam</label><input type="text" id="ev-name"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Startdatum</label><input type="date" id="ev-start"></div>
+      <div class="form-group"><label>Einddatum</label><input type="date" id="ev-end"></div>
+    </div>
+    <div class="form-group"><label>Locatie</label><input type="text" id="ev-location"></div>
+    <div class="form-group"><label>Beschrijving</label><textarea id="ev-desc"></textarea></div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-event')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveEvent()"><i class="fas fa-save"></i> Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-activity">
+  <div class="modal modal-lg">
+    <div class="modal-hd"><h3 id="modal-act-title">Nieuwe activiteit</h3><button class="modal-close" onclick="closeModal('modal-activity')"><i class="fas fa-times"></i></button></div>
+    <input type="hidden" id="act-id">
+    <div class="form-row">
+      <div class="form-group" style="flex:2"><label>Naam *</label><input type="text" id="act-name" placeholder="bijv. Puzzelrit, BBQ..."></div>
+      <div class="form-group"><label>Dag</label>
+        <select id="act-day"><option value="1">Dag 1</option><option value="2">Dag 2</option><option value="3">Dag 3</option><option value="4">Dag 4</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Starttijd</label><input type="time" id="act-start"></div>
+      <div class="form-group"><label>Eindtijd</label><input type="time" id="act-end"></div>
+      <div class="form-group"><label>Locatie</label><input type="text" id="act-location"></div>
+    </div>
+    <div class="form-group"><label>Verantwoordelijke</label><select id="act-responsible"><option value="">— niemand —</option></select></div>
+    <div class="form-group"><label>Beschrijving</label><textarea id="act-desc"></textarea></div>
+    <div class="form-group"><label>Kleur</label><div class="color-picker-row" id="act-color-picker"></div></div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-activity')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveActivity()"><i class="fas fa-save"></i> Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-task">
+  <div class="modal">
+    <div class="modal-hd"><h3>Taak toevoegen</h3><button class="modal-close" onclick="closeModal('modal-task')"><i class="fas fa-times"></i></button></div>
+    <input type="hidden" id="task-act-id">
+    <div class="form-group"><label>Omschrijving *</label><input type="text" id="task-desc" placeholder="bijv. Route uitstippelen..."></div>
+    <div class="form-group"><label>Verantwoordelijke</label><select id="task-who"><option value="">— niemand —</option></select></div>
+    <div class="form-group"><label>Notities</label><textarea id="task-notes"></textarea></div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-task')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveTask()"><i class="fas fa-plus"></i> Toevoegen</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-material">
+  <div class="modal">
+    <div class="modal-hd"><h3>Materiaal toevoegen</h3><button class="modal-close" onclick="closeModal('modal-material')"><i class="fas fa-times"></i></button></div>
+    <input type="hidden" id="mat-act-id">
+    <div class="form-group"><label>Item *</label><input type="text" id="mat-name" placeholder="bijv. BBQ, Kanoboten..."></div>
+    <div class="form-row">
+      <div class="form-group"><label>Hoeveelheid</label><input type="text" id="mat-qty" placeholder="bijv. 2x"></div>
+      <div class="form-group"><label>Wie neemt mee?</label><select id="mat-who"><option value="">— niemand —</option></select></div>
+    </div>
+    <div class="form-group"><label>Notities</label><textarea id="mat-notes"></textarea></div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-material')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveMaterial()"><i class="fas fa-plus"></i> Toevoegen</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-member">
+  <div class="modal">
+    <div class="modal-hd"><h3 id="modal-member-title">Lid toevoegen</h3><button class="modal-close" onclick="closeModal('modal-member')"><i class="fas fa-times"></i></button></div>
+    <input type="hidden" id="member-id">
+    <div class="form-group"><label>Naam *</label><input type="text" id="member-name"></div>
+    <div class="toggle-row"><input type="checkbox" id="member-committee"><label for="member-committee">Feest commissie lid</label></div>
+    <div class="form-group"><label>Notities</label><textarea id="member-notes"></textarea></div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-member')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveMember()"><i class="fas fa-save"></i> Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-registration">
+  <div class="modal">
+    <div class="modal-hd"><h3 id="modal-reg-title">Aanwezigheid bijwerken</h3><button class="modal-close" onclick="closeModal('modal-registration')"><i class="fas fa-times"></i></button></div>
+    <input type="hidden" id="reg-member-id">
+    <div class="toggle-row"><input type="checkbox" id="reg-coming"><label for="reg-coming">Doet mee</label></div>
+    <div class="toggle-row"><input type="checkbox" id="reg-partner"><label for="reg-partner">Partner gaat mee</label></div>
+    <div class="form-group"><label>Aantal kinderen</label><input type="number" id="reg-children" min="0" max="10" value="0"></div>
+    <div class="form-group"><label>Notities</label><textarea id="reg-notes" placeholder="dieetwensen, opmerkingen..."></textarea></div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-registration')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveRegistration()"><i class="fas fa-save"></i> Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-expense">
+  <div class="modal">
+    <div class="modal-hd"><h3>Uitgave toevoegen</h3><button class="modal-close" onclick="closeModal('modal-expense')"><i class="fas fa-times"></i></button></div>
+    <div class="form-group"><label>Omschrijving *</label><input type="text" id="exp-desc" placeholder="bijv. BBQ inkopen..."></div>
+    <div class="form-row">
+      <div class="form-group"><label>Bedrag (€) *</label><input type="number" id="exp-amount" min="0" step="0.01" placeholder="0.00"></div>
+      <div class="form-group"><label>Betaald door *</label><select id="exp-paid-by"><option value="">— kies persoon —</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Categorie</label>
+        <select id="exp-category">
+          <option value="overig">Overig</option><option value="accommodation">Accommodatie</option>
+          <option value="food">Eten & Drinken</option><option value="activity">Activiteit</option><option value="transport">Transport</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Datum</label><input type="date" id="exp-date"></div>
+    </div>
+    <div class="form-group"><label>Activiteit (optioneel)</label><select id="exp-activity"><option value="">— geen —</option></select></div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeModal('modal-expense')">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveExpense()"><i class="fas fa-save"></i> Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── CONSTANTS ────────────────────────────────────────
+const COLORS = ['#e94560','#f5a623','#4caf50','#2196f3','#9c27b0','#009688','#ff5722','#607d8b'];
+const CAT_LABELS = {accommodation:'Accommodatie',food:'Eten & Drinken',activity:'Activiteit',transport:'Transport',overig:'Overig'};
+const CAT_ICONS  = {accommodation:'fa-house',food:'fa-utensils',activity:'fa-person-running',transport:'fa-car',overig:'fa-tag'};
+const LS_KEY = 'cb-demo-v1';
+
+// ─── DEMO DATA ────────────────────────────────────────
+const DEMO_DATA = {
+  event: { name:'Weekend Uitje 2025', location:'Camping De Zoom, Breda', date_start:'2025-08-15', date_end:'2025-08-17', description:'Jaarlijks uitje van Chained Brothers. Drie dagen kamperen, activiteiten en gezelligheid!' },
+  members: [
+    { id:'m1', name:'Marco van den Berg', is_committee:true, notes:'Feestcommissie voorzitter' },
+    { id:'m2', name:'Daan Smits',         is_committee:true, notes:'' },
+    { id:'m3', name:'Sven de Groot',      is_committee:false, notes:'Vegetariër' },
+    { id:'m4', name:'Rick Janssen',       is_committee:false, notes:'' },
+    { id:'m5', name:'Tom Bakker',         is_committee:false, notes:'Heeft eigen BBQ' },
+    { id:'m6', name:'Lars Visser',        is_committee:false, notes:'' },
+  ],
+  registrations: [
+    { id:'r1', member_id:'m1', is_coming:true,  bring_partner:true,  children_count:0, notes:'' },
+    { id:'r2', member_id:'m2', is_coming:true,  bring_partner:false, children_count:2, notes:'Kids zijn 6 en 8 jaar' },
+    { id:'r3', member_id:'m3', is_coming:true,  bring_partner:true,  children_count:1, notes:'Vegetarisch eten graag' },
+    { id:'r4', member_id:'m4', is_coming:true,  bring_partner:false, children_count:0, notes:'' },
+    { id:'r5', member_id:'m5', is_coming:true,  bring_partner:false, children_count:0, notes:'' },
+    { id:'r6', member_id:'m6', is_coming:false, bring_partner:false, children_count:0, notes:'Kan helaas niet' },
+  ],
+  activities: [
+    { id:'a1', name:'Aankomst & Kamperen opzetten', day_number:1, time_start:'14:00', time_end:'17:00', location:'Camping De Zoom', responsible_id:'m1', color:'#2196f3', description:'Tenten opzetten, plekken verdelen en installeren.' },
+    { id:'a2', name:'BBQ & Kampvuur avond',         day_number:1, time_start:'18:00', time_end:'23:00', location:'Camping – barbecueplek', responsible_id:'m5', color:'#e94560', description:'Gezellige BBQ avond met kampvuur. Tom zorgt voor de BBQ, Rick doet boodschappen.' },
+    { id:'a3', name:'Puzzelrit op de motor',        day_number:2, time_start:'09:30', time_end:'14:00', location:'Vertrekt vanaf camping', responsible_id:'m2', color:'#f5a623', description:'Een uitgestippelde puzzelrit door de Brabantse natuur. Iedereen rijdt mee.' },
+    { id:'a4', name:'Kanoën op de Biesbosch',      day_number:2, time_start:'15:00', time_end:'18:30', location:'Biesbosch, Drimmelen', responsible_id:'m3', color:'#009688', description:'Kanoën in de Biesbosch. Sven regelt de reservering bij het kanocentrum.' },
+    { id:'a5', name:'Gezamenlijk ontbijt & vertrek',day_number:3, time_start:'08:00', time_end:'11:00', location:'Camping – keuken', responsible_id:'m1', color:'#4caf50', description:'Groot ontbijt met de groep, daarna opruimen en vertrek.' },
+  ],
+  tasks: [
+    { id:'t1', activity_id:'a2', description:'BBQ en houtskool regelen', responsible_id:'m5', is_done:true,  notes:'' },
+    { id:'t2', activity_id:'a2', description:'Vlees, groente & brood inkopen', responsible_id:'m4', is_done:true,  notes:'Budget: max €80' },
+    { id:'t3', activity_id:'a2', description:'Vegetarische optie regelen voor Sven', responsible_id:'m4', is_done:false, notes:'' },
+    { id:'t4', activity_id:'a3', description:'Route uitstippelen op kaart', responsible_id:'m2', is_done:true,  notes:'Via Biesbosch en Hooge Zwaluwe' },
+    { id:'t5', activity_id:'a3', description:'Puzzelkaarten afdrukken (6 stuks)', responsible_id:'m2', is_done:false, notes:'' },
+    { id:'t6', activity_id:'a3', description:'Tussenstops & café regelen', responsible_id:'m2', is_done:false, notes:'' },
+    { id:'t7', activity_id:'a4', description:'Kanocentrum reserveren (6 kano\'s)', responsible_id:'m3', is_done:true,  notes:'Gereserveerd bij Kano Verhuur Biesbosch' },
+    { id:'t8', activity_id:'a4', description:'Reddingsvesten checken', responsible_id:'m3', is_done:false, notes:'' },
+    { id:'t9', activity_id:'a1', description:'Camping reservering bevestigen', responsible_id:'m1', is_done:true,  notes:'' },
+    { id:'t10',activity_id:'a5', description:'Ontbijtspullen inslaan', responsible_id:'m1', is_done:false, notes:'Brood, beleg, eieren, OJ' },
+  ],
+  materials: [
+    { id:'mat1', activity_id:'a2', name:'BBQ (grote Weber)', quantity:'1x', bring_by_id:'m5', is_ready:true,  notes:'Tom neemt zijn eigen BBQ mee' },
+    { id:'mat2', activity_id:'a2', name:'Houtskool & aanmaakblokjes', quantity:'5kg', bring_by_id:'m5', is_ready:true,  notes:'' },
+    { id:'mat3', activity_id:'a2', name:'Campingtafels en stoelen', quantity:'6 stuks', bring_by_id:'m1', is_ready:false, notes:'Liggen in de clubruimte' },
+    { id:'mat4', activity_id:'a3', name:'Uitgeprinte puzzelkaarten', quantity:'6x', bring_by_id:'m2', is_ready:false, notes:'Nog printen!' },
+    { id:'mat5', activity_id:'a3', name:'Walkie-talkies', quantity:'3 sets', bring_by_id:'m4', is_ready:true,  notes:'' },
+    { id:'mat6', activity_id:'a1', name:'Tenten (2-persoons)', quantity:'5x', bring_by_id:null, is_ready:false, notes:'Iedereen neemt eigen tent mee' },
+    { id:'mat7', activity_id:'a5', name:'Campingkookset & gasbranders', quantity:'2x', bring_by_id:'m1', is_ready:false, notes:'' },
+  ],
+  expenses: [
+    { id:'e1', description:'Camping reservering 3 nachten', amount:180.00, paid_by_id:'m1', category:'accommodation', expense_date:'2025-07-01', activity_id:null },
+    { id:'e2', description:'BBQ boodschappen', amount:94.50,  paid_by_id:'m4', category:'food',          expense_date:'2025-08-15', activity_id:'a2' },
+    { id:'e3', description:'Kanoën Biesbosch (6 pers)',     amount:132.00, paid_by_id:'m3', category:'activity',      expense_date:'2025-08-16', activity_id:'a4' },
+    { id:'e4', description:'Ontbijt supermarkt', amount:45.80,  paid_by_id:'m2', category:'food',          expense_date:'2025-08-16', activity_id:'a5' },
+  ],
+};
+
+// ─── STATE ────────────────────────────────────────────
+let state = {};
+let currentSection = 'dashboard';
+let actView = 'lijst';
+let tlDay = 1;
+let selectedColor = COLORS[0];
+
+function loadState() {
+  const raw = localStorage.getItem(LS_KEY);
+  if (raw) { state = JSON.parse(raw); return; }
+  resetDemo(true);
+}
+function saveState() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function genId()     { return Date.now().toString(36) + Math.random().toString(36).substr(2,5); }
+
+function resetDemo(silent) {
+  state = JSON.parse(JSON.stringify(DEMO_DATA));
+  saveState();
+  if (!silent) { renderSection(currentSection); toast('Demo data hersteld'); }
+}
+
+// ─── HELPERS ──────────────────────────────────────────
+function memberName(id) { const m = state.members?.find(m=>m.id===id); return m?m.name:'—'; }
+function initials(name) { return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+function formatDate(d)  { if(!d)return''; try{return new Date(d).toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'long',year:'numeric'});}catch{return d;} }
+function formatTime(t)  { if(!t)return''; return t.slice(0,5); }
+function fmtAmount(n)   { return '€ '+parseFloat(n||0).toFixed(2).replace('.',','); }
+function activityName(id){ const a=state.activities?.find(a=>a.id===id); return a?a.name:''; }
+function getReg(mid)    { return state.registrations?.find(r=>r.member_id===mid)||null; }
+function totalPersons() { return (state.registrations||[]).filter(r=>r.is_coming).reduce((s,r)=>s+1+(r.bring_partner?1:0)+(r.children_count||0),0); }
+function esc(s)         { if(!s)return''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ─── MODAL ────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open');}));
+
+// ─── TOAST ────────────────────────────────────────────
+function toast(msg, type='success') {
+  const el=document.createElement('div');
+  el.className='toast'+(type==='error'?' error':'');
+  el.textContent=msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(()=>el.remove(),3500);
+}
+
+// ─── NAVIGATION ───────────────────────────────────────
+function navigate(section) {
+  currentSection=section;
+  document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===section));
+  document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===`s-${section}`));
+  renderSection(section);
+}
+function renderSection(s) {
+  switch(s){
+    case 'dashboard':  renderDashboard();  break;
+    case 'activities': renderActivities(); break;
+    case 'tasks':      renderTasks();      break;
+    case 'materials':  renderMaterials();  break;
+    case 'members':    renderMembers();    break;
+    case 'budget':     renderBudget();     break;
+  }
+}
+
+// ─── COLOR PICKER ─────────────────────────────────────
+function initColorPicker() {
+  document.getElementById('act-color-picker').innerHTML=COLORS.map((c,i)=>
+    `<div class="color-dot ${i===0?'selected':''}" style="background:${c}" data-color="${c}" onclick="pickColor('${c}',this)"></div>`
+  ).join('');
+}
+function pickColor(c,el) {
+  selectedColor=c;
+  document.querySelectorAll('.color-dot').forEach(d=>d.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function setPickedColor(c) {
+  selectedColor=c;
+  document.querySelectorAll('.color-dot').forEach(d=>d.classList.toggle('selected',d.dataset.color===c));
+}
+
+// ─── POPULATE SELECTS ─────────────────────────────────
+function populateSelects() {
+  ['act-responsible','task-who','mat-who','exp-paid-by'].forEach(id=>{
+    const el=document.getElementById(id); if(!el)return;
+    const cur=el.value;
+    el.innerHTML=`<option value="">— ${id==='exp-paid-by'?'kies persoon':'niemand'} —</option>`+
+      (state.members||[]).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');
+    if(cur) el.value=cur;
+  });
+}
+
+// ─── EVENT ────────────────────────────────────────────
+function saveEvent() {
+  state.event = {
+    name:        document.getElementById('ev-name').value.trim() || state.event.name,
+    date_start:  document.getElementById('ev-start').value || state.event.date_start,
+    date_end:    document.getElementById('ev-end').value   || state.event.date_end,
+    location:    document.getElementById('ev-location').value.trim() || state.event.location,
+    description: document.getElementById('ev-desc').value.trim() || state.event.description,
+  };
+  saveState();
+  closeModal('modal-event');
+  renderDashboard();
+  toast('Evenement opgeslagen!');
+}
+
+function openEventModal() {
+  const ev=state.event;
+  document.getElementById('ev-name').value     = ev.name||'';
+  document.getElementById('ev-start').value    = ev.date_start||'';
+  document.getElementById('ev-end').value      = ev.date_end||'';
+  document.getElementById('ev-location').value = ev.location||'';
+  document.getElementById('ev-desc').value     = ev.description||'';
+  openModal('modal-event');
+}
+
+// ─── DASHBOARD ────────────────────────────────────────
+function renderDashboard() {
+  const ev=state.event||{};
+  document.getElementById('dash-title').textContent=ev.name||'Evenement';
+  document.getElementById('event-pill').textContent=ev.name||'Evenement';
+  const meta=[];
+  if(ev.date_start) meta.push(formatDate(ev.date_start));
+  if(ev.date_end&&ev.date_end!==ev.date_start) meta.push('t/m '+formatDate(ev.date_end));
+  if(ev.location) meta.push('📍 '+ev.location);
+  document.getElementById('dash-meta').textContent=meta.join('  ·  ');
+
+  const coming=(state.registrations||[]).filter(r=>r.is_coming).length;
+  const persons=totalPersons();
+  const doneT=(state.tasks||[]).filter(t=>t.is_done).length;
+  const totalT=(state.tasks||[]).length;
+  const totalExp=(state.expenses||[]).reduce((s,e)=>s+parseFloat(e.amount||0),0);
+
+  document.getElementById('dash-stats').innerHTML=`
+    <div class="stat"><div class="stat-val">${coming}</div><div class="stat-lbl">Leden gaan mee</div></div>
+    <div class="stat"><div class="stat-val">${persons}</div><div class="stat-lbl">Totaal personen</div></div>
+    <div class="stat"><div class="stat-val">${doneT}/${totalT}</div><div class="stat-lbl">Taken klaar</div></div>
+    <div class="stat"><div class="stat-val">${fmtAmount(totalExp)}</div><div class="stat-lbl">Totale kosten</div></div>
+  `;
+
+  const openTasks=(state.tasks||[]).filter(t=>!t.is_done).slice(0,6);
+  document.getElementById('dash-open-tasks').innerHTML=openTasks.length===0
+    ?'<div class="empty"><i class="fas fa-check-circle"></i><p>Alle taken zijn klaar!</p></div>'
+    :openTasks.map(t=>`
+      <div class="task-item">
+        <div class="task-cb ${t.is_done?'done':''}" onclick="toggleTask('${t.id}',${!t.is_done})">${t.is_done?'✓':''}</div>
+        <div class="task-text">${esc(t.description)}<div class="text-xs text-muted">${activityName(t.activity_id)||'Algemeen'}</div></div>
+        <div class="task-who">${memberName(t.responsible_id)}</div>
+      </div>`).join('');
+
+  const openMats=(state.materials||[]).filter(m=>!m.is_ready).slice(0,6);
+  document.getElementById('dash-open-mats').innerHTML=openMats.length===0
+    ?'<div class="empty"><i class="fas fa-check-circle"></i><p>Alles is geregeld!</p></div>'
+    :openMats.map(m=>`
+      <div class="mat-item">
+        <div class="mat-cb" onclick="toggleMaterial('${m.id}',true)"></div>
+        <div class="mat-info">
+          <div class="mat-name">${esc(m.name)} ${m.quantity?`<span class="tag">${esc(m.quantity)}</span>`:''}</div>
+          <div class="mat-detail">Neemt mee: <strong>${memberName(m.bring_by_id)}</strong></div>
+        </div>
+      </div>`).join('');
+
+  const acts=state.activities||[];
+  const byDay={};
+  acts.forEach(a=>{if(!byDay[a.day_number])byDay[a.day_number]=[];byDay[a.day_number].push(a);});
+  document.getElementById('dash-schedule').innerHTML=Object.keys(byDay).sort().map(day=>`
+    <div style="margin-bottom:14px;">
+      <div class="text-sm fw-600" style="color:var(--muted);margin-bottom:8px;">Dag ${day}</div>
+      ${byDay[day].map(a=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);">
+          <div style="width:4px;height:36px;border-radius:2px;background:${a.color};flex-shrink:0;"></div>
+          <div>
+            <div class="fw-600 text-sm">${esc(a.name)}</div>
+            <div class="text-xs text-muted">${formatTime(a.time_start)}${a.time_end?' – '+formatTime(a.time_end):''}${a.location?' · '+esc(a.location):''}</div>
+          </div>
+          <div style="margin-left:auto;" class="text-xs text-muted">${memberName(a.responsible_id)}</div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+// ─── ACTIVITIES ───────────────────────────────────────
+function setActView(v) {
+  actView=v;
+  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  document.getElementById('act-list-view').style.display   = v==='lijst'    ?'block':'none';
+  document.getElementById('act-timeline-view').style.display=v==='tijdlijn'?'block':'none';
+  if(v==='tijdlijn') renderTimetable();
+}
+
+function renderActivities() {
+  populateSelects();
+  const acts=state.activities||[];
+  if(acts.length===0) {
+    document.getElementById('activities-list').innerHTML=`<div class="empty"><i class="fas fa-calendar-plus"></i><p>Nog geen activiteiten.</p></div>`;
+    return;
+  }
+  document.getElementById('activities-list').innerHTML=acts.map(a=>{
+    const myTasks=(state.tasks||[]).filter(t=>t.activity_id===a.id);
+    const myMats =(state.materials||[]).filter(m=>m.activity_id===a.id);
+    const doneT=myTasks.filter(t=>t.is_done).length;
+    const doneM=myMats.filter(m=>m.is_ready).length;
+    const pct=myTasks.length?Math.round(doneT/myTasks.length*100):0;
+    return `
+      <div class="act-card">
+        <div class="act-card-header" onclick="toggleActBody('${a.id}')">
+          <div class="act-color-bar" style="background:${a.color}"></div>
+          <div class="act-info">
+            <div class="act-name">${esc(a.name)}</div>
+            <div class="act-meta">
+              <span><i class="fas fa-calendar"></i> Dag ${a.day_number}</span>
+              ${a.time_start?`<span><i class="fas fa-clock"></i> ${formatTime(a.time_start)}${a.time_end?' – '+formatTime(a.time_end):''}</span>`:''}
+              ${a.location?`<span><i class="fas fa-location-dot"></i> ${esc(a.location)}</span>`:''}
+              ${a.responsible_id?`<span><i class="fas fa-user"></i> ${memberName(a.responsible_id)}</span>`:''}
+            </div>
+            <div class="act-pills">
+              <span class="badge ${doneT===myTasks.length&&myTasks.length>0?'badge-green':'badge-gray'}"><i class="fas fa-tasks"></i> ${doneT}/${myTasks.length} taken</span>
+              <span class="badge ${doneM===myMats.length&&myMats.length>0?'badge-green':'badge-gray'}"><i class="fas fa-box"></i> ${doneM}/${myMats.length} spullen</span>
+            </div>
+            ${myTasks.length>0?`<div class="progress"><div class="progress-fill" style="width:${pct}%;background:${a.color}"></div></div>`:''}
+          </div>
+          <div class="act-actions">
+            <button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();openActModal('${a.id}')"><i class="fas fa-pen"></i></button>
+            <button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();deleteActivity('${a.id}')" style="color:var(--red)"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+        <div class="act-body" id="act-body-${a.id}">
+          <div class="act-section-title">Taken <button class="btn btn-xs btn-ghost" onclick="openTaskModal('${a.id}')"><i class="fas fa-plus"></i> Taak</button></div>
+          ${myTasks.length===0?'<div class="text-sm text-muted">Nog geen taken</div>':myTasks.map(t=>`
+            <div class="task-item">
+              <div class="task-cb ${t.is_done?'done':''}" onclick="toggleTask('${t.id}',${!t.is_done})">${t.is_done?'✓':''}</div>
+              <div class="task-text ${t.is_done?'done':''}">${esc(t.description)}</div>
+              <div class="task-who">${memberName(t.responsible_id)}</div>
+              <button class="task-del" onclick="deleteTask('${t.id}')"><i class="fas fa-times"></i></button>
+            </div>`).join('')}
+          <div class="act-section-title" style="margin-top:16px;">Materialen <button class="btn btn-xs btn-ghost" onclick="openMatModal('${a.id}')"><i class="fas fa-plus"></i> Item</button></div>
+          ${myMats.length===0?'<div class="text-sm text-muted">Nog geen materialen</div>':myMats.map(m=>`
+            <div class="mat-item">
+              <div class="mat-cb ${m.is_ready?'done':''}" onclick="toggleMaterial('${m.id}',${!m.is_ready})">${m.is_ready?'✓':''}</div>
+              <div class="mat-info">
+                <div class="mat-name ${m.is_ready?'done':''}">${esc(m.name)} ${m.quantity?`<span class="tag">${esc(m.quantity)}</span>`:''}</div>
+                <div class="mat-detail">Neemt mee: ${memberName(m.bring_by_id)}</div>
+              </div>
+              <button class="mat-del" onclick="deleteMaterial('${m.id}')"><i class="fas fa-times"></i></button>
+            </div>`).join('')}
+          ${a.description?`<div class="sep"></div><div class="text-sm text-muted">${esc(a.description)}</div>`:''}
+        </div>
+      </div>`;
+  }).join('');
+  if(actView==='tijdlijn') renderTimetable();
+}
+
+function toggleActBody(id) { document.getElementById(`act-body-${id}`)?.classList.toggle('open'); }
+
+function openActModal(id) {
+  const a=id?(state.activities||[]).find(a=>a.id===id):null;
+  document.getElementById('act-id').value       = a?a.id:'';
+  document.getElementById('modal-act-title').textContent = a?'Activiteit bewerken':'Nieuwe activiteit';
+  document.getElementById('act-name').value     = a?a.name:'';
+  document.getElementById('act-day').value      = a?a.day_number:1;
+  document.getElementById('act-start').value    = a?a.time_start||'':'';
+  document.getElementById('act-end').value      = a?a.time_end||'':'';
+  document.getElementById('act-location').value = a?a.location||'':'';
+  document.getElementById('act-desc').value     = a?a.description||'':'';
+  populateSelects();
+  document.getElementById('act-responsible').value=a?a.responsible_id||'':'';
+  setPickedColor(a?a.color||COLORS[0]:COLORS[0]);
+  openModal('modal-activity');
+}
+
+function saveActivity() {
+  const name=document.getElementById('act-name').value.trim();
+  if(!name) return toast('Naam is verplicht','error');
+  const id=document.getElementById('act-id').value;
+  const data={ id:id||genId(), name, day_number:parseInt(document.getElementById('act-day').value),
+    time_start:document.getElementById('act-start').value||null, time_end:document.getElementById('act-end').value||null,
+    location:document.getElementById('act-location').value.trim()||null,
+    description:document.getElementById('act-desc').value.trim()||null,
+    responsible_id:document.getElementById('act-responsible').value||null, color:selectedColor };
+  if(id) { const i=(state.activities||[]).findIndex(a=>a.id===id); if(i>-1) state.activities[i]=data; }
+  else { state.activities=[...(state.activities||[]),data]; }
+  saveState(); closeModal('modal-activity'); renderActivities(); toast('Activiteit opgeslagen!');
+}
+
+function deleteActivity(id) {
+  if(!confirm('Activiteit verwijderen? Taken en materialen ook.')) return;
+  state.activities=(state.activities||[]).filter(a=>a.id!==id);
+  state.tasks=(state.tasks||[]).filter(t=>t.activity_id!==id);
+  state.materials=(state.materials||[]).filter(m=>m.activity_id!==id);
+  saveState(); renderActivities(); toast('Activiteit verwijderd');
+}
+
+// ─── TIMETABLE ────────────────────────────────────────
+function renderTimetable() {
+  const acts=(state.activities||[]).filter(a=>a.time_start);
+  const days=[...new Set(acts.map(a=>a.day_number))].sort();
+  if(!days.includes(tlDay)&&days.length>0) tlDay=days[0];
+  document.getElementById('tl-day-tabs').innerHTML=days.map(d=>
+    `<button class="day-tab ${d===tlDay?'active':''}" onclick="setTlDay(${d})">Dag ${d}</button>`).join('');
+  const dayActs=acts.filter(a=>a.day_number===tlDay);
+  const container=document.getElementById('timetable-container');
+  if(dayActs.length===0){container.innerHTML=`<div class="tt-no-act">Geen geplande activiteiten op dag ${tlDay}</div>`;return;}
+  const minH=7,maxH=23;
+  const hours=[];for(let h=minH;h<=maxH;h++)hours.push(h);
+  const toMin=t=>{if(!t)return 0;const[h,m]=t.split(':').map(Number);return h*60+m;};
+  container.innerHTML=`<div class="tt-grid">
+    <div>${hours.map(h=>`<div class="tt-hour">${String(h).padStart(2,'0')}:00</div>`).join('')}</div>
+    <div class="tt-col" style="position:relative;height:${(maxH-minH+1)*60}px;">
+      ${hours.map(()=>'<div class="tt-slot"></div>').join('')}
+      ${dayActs.map(a=>{
+        const top=toMin(a.time_start)-minH*60;
+        const h=a.time_end?Math.max(toMin(a.time_end)-toMin(a.time_start),30):60;
+        return `<div class="tt-block" style="top:${top}px;height:${h}px;background:${a.color};color:#fff;opacity:.9;" title="${esc(a.name)}">
+          <div class="tt-block-name">${esc(a.name)}</div>
+          <div class="tt-block-time">${formatTime(a.time_start)} – ${formatTime(a.time_end)}</div>
+        </div>`;
+      }).join('')}
+    </div></div>`;
+}
+function setTlDay(d){tlDay=d;renderTimetable();}
+
+// ─── TASKS ────────────────────────────────────────────
+function renderTasks() {
+  const actSel=document.getElementById('tasks-filter-act');
+  const whoSel=document.getElementById('tasks-filter-who');
+  if(actSel.options.length<=1){(state.activities||[]).forEach(a=>{const o=document.createElement('option');o.value=a.id;o.textContent=a.name;actSel.appendChild(o);});}
+  if(whoSel.options.length<=1){(state.members||[]).forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.name;whoSel.appendChild(o);});}
+  const af=actSel.value, wf=whoSel.value, sf=document.getElementById('tasks-filter-status').value;
+  let tasks=state.tasks||[];
+  if(af) tasks=tasks.filter(t=>t.activity_id===af);
+  if(wf) tasks=tasks.filter(t=>t.responsible_id===wf);
+  if(sf==='open') tasks=tasks.filter(t=>!t.is_done);
+  if(sf==='done') tasks=tasks.filter(t=>t.is_done);
+  const all=state.tasks||[];
+  const doneAll=all.filter(t=>t.is_done).length;
+  const pct=all.length?Math.round(doneAll/all.length*100):0;
+  const byAct={};
+  tasks.forEach(t=>{const k=t.activity_id||'__none';if(!byAct[k])byAct[k]=[];byAct[k].push(t);});
+  let html=`<div class="card mb-2">
+    <div class="flex-between"><span class="text-sm fw-600">Voortgang: ${doneAll}/${all.length} taken klaar</span>
+    <span class="badge ${pct===100&&all.length>0?'badge-green':'badge-orange'}">${pct}%</span></div>
+    <div class="progress mt-2"><div class="progress-fill" style="width:${pct}%;background:var(--green)"></div></div>
+  </div>`;
+  if(tasks.length===0){html+=`<div class="empty"><i class="fas fa-check-double"></i><p>Geen taken gevonden</p></div>`;}
+  else Object.keys(byAct).forEach(k=>{
+    const at=byAct[k], aName=k==='__none'?'Algemeen':(activityName(k)||'Activiteit');
+    const done=at.filter(t=>t.is_done).length;
+    html+=`<div class="card"><div class="card-title">${esc(aName)} <span class="badge badge-gray">${done}/${at.length}</span></div>
+      ${at.map(t=>`<div class="task-item">
+        <div class="task-cb ${t.is_done?'done':''}" onclick="toggleTask('${t.id}',${!t.is_done})">${t.is_done?'✓':''}</div>
+        <div class="task-text ${t.is_done?'done':''}">${esc(t.description)}${t.notes?`<div class="text-xs text-muted">${esc(t.notes)}</div>`:''}</div>
+        <div class="task-who">${memberName(t.responsible_id)}</div>
+        <button class="task-del" onclick="deleteTask('${t.id}')"><i class="fas fa-times"></i></button>
+      </div>`).join('')}</div>`;
+  });
+  document.getElementById('tasks-overview').innerHTML=html;
+}
+
+function openTaskModal(actId) {
+  document.getElementById('task-act-id').value=actId;
+  document.getElementById('task-desc').value='';
+  document.getElementById('task-notes').value='';
+  populateSelects();
+  document.getElementById('task-who').value='';
+  openModal('modal-task');
+}
+
+function saveTask() {
+  const desc=document.getElementById('task-desc').value.trim();
+  if(!desc) return toast('Omschrijving is verplicht','error');
+  state.tasks=[...(state.tasks||[]),{id:genId(),activity_id:document.getElementById('task-act-id').value||null,
+    description:desc,responsible_id:document.getElementById('task-who').value||null,
+    is_done:false,notes:document.getElementById('task-notes').value.trim()||null}];
+  saveState(); closeModal('modal-task'); renderActivities(); renderTasks(); toast('Taak toegevoegd!');
+}
+
+function toggleTask(id,done) {
+  const t=(state.tasks||[]).find(t=>t.id===id); if(t){t.is_done=done;}
+  saveState(); renderSection(currentSection);
+}
+
+function deleteTask(id) {
+  state.tasks=(state.tasks||[]).filter(t=>t.id!==id);
+  saveState(); renderSection(currentSection);
+}
+
+// ─── MATERIALS ────────────────────────────────────────
+function renderMaterials() {
+  const wSel=document.getElementById('mats-filter-who'),aSel=document.getElementById('mats-filter-act');
+  if(wSel.options.length<=1)(state.members||[]).forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.name;wSel.appendChild(o);});
+  if(aSel.options.length<=1)(state.activities||[]).forEach(a=>{const o=document.createElement('option');o.value=a.id;o.textContent=a.name;aSel.appendChild(o);});
+  let mats=state.materials||[];
+  if(wSel.value) mats=mats.filter(m=>m.bring_by_id===wSel.value);
+  if(aSel.value) mats=mats.filter(m=>m.activity_id===aSel.value);
+  const ready=mats.filter(m=>m.is_ready).length;
+  const pct=mats.length?Math.round(ready/mats.length*100):0;
+  const byAct={};
+  mats.forEach(m=>{const k=m.activity_id||'__none';if(!byAct[k])byAct[k]=[];byAct[k].push(m);});
+  let html=`<div class="card mb-2">
+    <div class="flex-between"><span class="text-sm fw-600">Klaar: ${ready}/${mats.length}</span>
+    <span class="badge ${pct===100&&mats.length>0?'badge-green':'badge-orange'}">${pct}%</span></div>
+    <div class="progress mt-2"><div class="progress-fill" style="width:${pct}%;background:var(--green)"></div></div>
+  </div>`;
+  if(mats.length===0){html+=`<div class="empty"><i class="fas fa-box-open"></i><p>Geen materialen gevonden</p></div>`;}
+  else Object.keys(byAct).forEach(k=>{
+    const items=byAct[k],aName=k==='__none'?'Algemeen':(activityName(k)||'Activiteit');
+    const done=items.filter(m=>m.is_ready).length;
+    html+=`<div class="card"><div class="card-title">${esc(aName)} <span class="badge badge-gray">${done}/${items.length}</span></div>
+      ${items.map(m=>`<div class="mat-item">
+        <div class="mat-cb ${m.is_ready?'done':''}" onclick="toggleMaterial('${m.id}',${!m.is_ready})">${m.is_ready?'✓':''}</div>
+        <div class="mat-info">
+          <div class="mat-name ${m.is_ready?'done':''}">${esc(m.name)} ${m.quantity?`<span class="tag">${esc(m.quantity)}</span>`:''}</div>
+          <div class="mat-detail">Neemt mee: <strong>${memberName(m.bring_by_id)}</strong>${m.notes?` · ${esc(m.notes)}`:''}</div>
+        </div>
+        <button class="mat-del" onclick="deleteMaterial('${m.id}')"><i class="fas fa-times"></i></button>
+      </div>`).join('')}</div>`;
+  });
+  document.getElementById('materials-overview').innerHTML=html;
+}
+
+function openMatModal(actId) {
+  document.getElementById('mat-act-id').value=actId;
+  document.getElementById('mat-name').value='';
+  document.getElementById('mat-qty').value='';
+  document.getElementById('mat-notes').value='';
+  populateSelects();
+  document.getElementById('mat-who').value='';
+  openModal('modal-material');
+}
+
+function saveMaterial() {
+  const name=document.getElementById('mat-name').value.trim();
+  if(!name) return toast('Item naam is verplicht','error');
+  state.materials=[...(state.materials||[]),{id:genId(),activity_id:document.getElementById('mat-act-id').value||null,
+    name,quantity:document.getElementById('mat-qty').value.trim()||null,
+    bring_by_id:document.getElementById('mat-who').value||null,is_ready:false,
+    notes:document.getElementById('mat-notes').value.trim()||null}];
+  saveState(); closeModal('modal-material'); renderActivities(); renderMaterials(); toast('Materiaal toegevoegd!');
+}
+
+function toggleMaterial(id,ready) {
+  const m=(state.materials||[]).find(m=>m.id===id); if(m)m.is_ready=ready;
+  saveState(); renderSection(currentSection);
+}
+
+function deleteMaterial(id) {
+  state.materials=(state.materials||[]).filter(m=>m.id!==id);
+  saveState(); renderSection(currentSection);
+}
+
+// ─── MEMBERS ──────────────────────────────────────────
+function renderMembers() {
+  const coming=(state.registrations||[]).filter(r=>r.is_coming).length;
+  document.getElementById('members-stats').innerHTML=`
+    <div class="stat"><div class="stat-val">${coming}</div><div class="stat-lbl">Leden gaan mee</div></div>
+    <div class="stat"><div class="stat-val">${totalPersons()}</div><div class="stat-lbl">Totaal personen (incl. partner/kinderen)</div></div>`;
+  const sorted=[...(state.members||[])].sort((a,b)=>{
+    const ra=getReg(a.id),rb=getReg(b.id);
+    return ((rb&&rb.is_coming?1:0)-(ra&&ra.is_coming?1:0))||a.name.localeCompare(b.name);
+  });
+  document.getElementById('members-list').innerHTML=sorted.length===0
+    ?`<div class="empty"><i class="fas fa-users"></i><p>Nog geen leden.</p></div>`
+    :sorted.map(m=>{
+      const reg=getReg(m.id),isComing=reg&&reg.is_coming;
+      const details=[];
+      if(isComing){if(reg.bring_partner)details.push('+ partner');if(reg.children_count>0)details.push(`+ ${reg.children_count} kind${reg.children_count>1?'eren':''}`);const t=1+(reg.bring_partner?1:0)+(reg.children_count||0);details.push(`${t} persoon${t>1?'en':''}`);}
+      return `<div class="member-card">
+        <div class="member-avatar" style="background:${isComing?'var(--green)':'var(--card2)'};">${initials(m.name)}</div>
+        <div class="member-info">
+          <div class="member-name">${esc(m.name)} ${m.is_committee?'<span class="badge badge-blue" style="margin-left:6px;">Commissie</span>':''}</div>
+          <div class="member-detail">${isComing?`<span style="color:var(--green)"><i class="fas fa-check"></i> Gaat mee</span>${details.length?' · '+details.join(' · '):''}${reg.notes?' · <em>'+esc(reg.notes)+'</em>':''}`:'<span style="color:var(--muted)">Nog niet aangemeld</span>'}</div>
+        </div>
+        <div class="member-actions">
+          <button class="btn btn-sm btn-ghost" onclick="openRegModal('${m.id}')"><i class="fas fa-calendar-check"></i> Aanwezigheid</button>
+          <button class="btn btn-sm btn-ghost" onclick="editMember('${m.id}')"><i class="fas fa-pen"></i></button>
+          <button class="btn btn-sm btn-ghost" onclick="deleteMember('${m.id}')" style="color:var(--red)"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>`;
+    }).join('');
+}
+
+function openMemberModal() {
+  document.getElementById('member-id').value='';
+  document.getElementById('modal-member-title').textContent='Lid toevoegen';
+  document.getElementById('member-name').value='';
+  document.getElementById('member-committee').checked=false;
+  document.getElementById('member-notes').value='';
+  openModal('modal-member');
+}
+
+function editMember(id) {
+  const m=(state.members||[]).find(m=>m.id===id); if(!m)return;
+  document.getElementById('member-id').value=m.id;
+  document.getElementById('modal-member-title').textContent='Lid bewerken';
+  document.getElementById('member-name').value=m.name;
+  document.getElementById('member-committee').checked=m.is_committee;
+  document.getElementById('member-notes').value=m.notes||'';
+  openModal('modal-member');
+}
+
+function saveMember() {
+  const name=document.getElementById('member-name').value.trim();
+  if(!name) return toast('Naam is verplicht','error');
+  const id=document.getElementById('member-id').value;
+  const data={id:id||genId(),name,is_committee:document.getElementById('member-committee').checked,notes:document.getElementById('member-notes').value.trim()||null};
+  if(id){const i=(state.members||[]).findIndex(m=>m.id===id);if(i>-1)state.members[i]=data;}
+  else state.members=[...(state.members||[]),data];
+  saveState(); closeModal('modal-member'); renderMembers(); populateSelects(); toast('Lid opgeslagen!');
+}
+
+function deleteMember(id) {
+  if(!confirm('Lid verwijderen?')) return;
+  state.members=(state.members||[]).filter(m=>m.id!==id);
+  state.registrations=(state.registrations||[]).filter(r=>r.member_id!==id);
+  saveState(); renderMembers();
+}
+
+function openRegModal(memberId) {
+  const m=(state.members||[]).find(m=>m.id===memberId),reg=getReg(memberId);
+  document.getElementById('reg-member-id').value=memberId;
+  document.getElementById('modal-reg-title').textContent=`Aanwezigheid: ${m?.name}`;
+  document.getElementById('reg-coming').checked=reg?reg.is_coming:false;
+  document.getElementById('reg-partner').checked=reg?reg.bring_partner:false;
+  document.getElementById('reg-children').value=reg?reg.children_count||0:0;
+  document.getElementById('reg-notes').value=reg?reg.notes||'':'';
+  openModal('modal-registration');
+}
+
+function saveRegistration() {
+  const memberId=document.getElementById('reg-member-id').value;
+  const data={id:genId(),member_id:memberId,is_coming:document.getElementById('reg-coming').checked,
+    bring_partner:document.getElementById('reg-partner').checked,
+    children_count:parseInt(document.getElementById('reg-children').value)||0,
+    notes:document.getElementById('reg-notes').value.trim()||null};
+  const i=(state.registrations||[]).findIndex(r=>r.member_id===memberId);
+  if(i>-1){state.registrations[i]={...state.registrations[i],...data};}
+  else state.registrations=[...(state.registrations||[]),data];
+  saveState(); closeModal('modal-registration'); renderMembers(); renderDashboard(); toast('Aanwezigheid bijgewerkt!');
+}
+
+// ─── BUDGET ───────────────────────────────────────────
+function renderBudget() {
+  populateSelects();
+  const exps=state.expenses||[];
+  const total=exps.reduce((s,e)=>s+parseFloat(e.amount||0),0);
+  const persons=totalPersons();
+  const perPerson=persons>0?total/persons:0;
+  document.getElementById('budget-summary').innerHTML=`
+    <div class="cost-hero">
+      <div style="font-size:.85rem;opacity:.85;margin-bottom:4px;">Totale kosten</div>
+      <div class="cost-hero-val">${fmtAmount(total)}</div>
+      <div class="cost-hero-sub">${persons>0?`${fmtAmount(perPerson)} per persoon · ${persons} personen`:'Geen deelnemers aangemeld'}</div>
+    </div>`;
+
+  document.getElementById('expense-list').innerHTML=exps.length===0
+    ?'<div class="empty"><i class="fas fa-receipt"></i><p>Nog geen uitgaven</p></div>'
+    :exps.map(e=>`<div class="exp-item">
+      <div class="exp-info">
+        <div class="exp-desc">${esc(e.description)}</div>
+        <div class="exp-meta"><i class="fas ${CAT_ICONS[e.category]||'fa-tag'} cat-${e.category}"></i> ${CAT_LABELS[e.category]||e.category} · Betaald door: <strong>${memberName(e.paid_by_id)}</strong>${e.expense_date?' · '+e.expense_date:''}</div>
+      </div>
+      <div class="exp-amount">${fmtAmount(e.amount)}</div>
+      <button class="exp-del" onclick="deleteExpense('${e.id}')"><i class="fas fa-times"></i></button>
+    </div>`).join('');
+
+  const balances={};
+  (state.members||[]).forEach(m=>{balances[m.id]=0;});
+  exps.forEach(e=>{if(e.paid_by_id)balances[e.paid_by_id]=(balances[e.paid_by_id]||0)+parseFloat(e.amount||0);});
+  const fair=total/((state.members||[]).length||1);
+  const givers=[],takers=[];
+  (state.members||[]).forEach(m=>{const diff=(balances[m.id]||0)-fair;if(diff>0.01)givers.push({id:m.id,name:m.name,amt:diff});else if(diff<-0.01)takers.push({id:m.id,name:m.name,amt:-diff});});
+  givers.sort((a,b)=>b.amt-a.amt); takers.sort((a,b)=>b.amt-a.amt);
+  const settlements=[];
+  let gi=0,ti=0;
+  const g2=givers.map(x=>({...x})),t2=takers.map(x=>({...x}));
+  while(gi<g2.length&&ti<t2.length){
+    const amt=Math.min(g2[gi].amt,t2[ti].amt);
+    settlements.push({from:t2[ti].name,to:g2[gi].name,amt});
+    g2[gi].amt-=amt; t2[ti].amt-=amt;
+    if(g2[gi].amt<0.01)gi++; if(t2[ti].amt<0.01)ti++;
+  }
+  document.getElementById('settlement-list').innerHTML=settlements.length===0
+    ?'<div class="text-sm text-muted">Geen verrekening nodig</div>'
+    :settlements.map(s=>`<div class="settlement-item"><span><strong>${esc(s.from)}</strong> betaalt aan <strong>${esc(s.to)}</strong></span><span style="color:var(--accent2);font-weight:700;">${fmtAmount(s.amt)}</span></div>`).join('');
+
+  const catTotals={};
+  exps.forEach(e=>{const c=e.category||'overig';catTotals[c]=(catTotals[c]||0)+parseFloat(e.amount||0);});
+  document.getElementById('category-breakdown').innerHTML=Object.keys(catTotals).length===0
+    ?'<div class="text-sm text-muted">Geen data</div>'
+    :Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>`
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <span class="text-sm flex-center"><i class="fas ${CAT_ICONS[cat]||'fa-tag'} cat-${cat}"></i> ${CAT_LABELS[cat]||cat}</span>
+        <div style="flex:1;margin:0 12px;"><div class="progress" style="height:4px;"><div class="progress-fill" style="width:${Math.round(amt/total*100)}%;background:var(--accent)"></div></div></div>
+        <span class="text-sm fw-600">${fmtAmount(amt)}</span>
+      </div>`).join('');
+}
+
+function openExpenseModal() {
+  document.getElementById('exp-desc').value='';
+  document.getElementById('exp-amount').value='';
+  document.getElementById('exp-category').value='overig';
+  document.getElementById('exp-date').value=new Date().toISOString().split('T')[0];
+  populateSelects();
+  document.getElementById('exp-paid-by').value='';
+  const actSel=document.getElementById('exp-activity');
+  actSel.innerHTML='<option value="">— geen —</option>'+(state.activities||[]).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  openModal('modal-expense');
+}
+
+function saveExpense() {
+  const desc=document.getElementById('exp-desc').value.trim();
+  const amount=parseFloat(document.getElementById('exp-amount').value);
+  const paidBy=document.getElementById('exp-paid-by').value;
+  if(!desc||isNaN(amount)||!paidBy) return toast('Vul alle verplichte velden in','error');
+  state.expenses=[...(state.expenses||[]),{id:genId(),description:desc,amount,paid_by_id:paidBy,
+    category:document.getElementById('exp-category').value,expense_date:document.getElementById('exp-date').value||null,
+    activity_id:document.getElementById('exp-activity').value||null}];
+  saveState(); closeModal('modal-expense'); renderBudget(); toast('Uitgave opgeslagen!');
+}
+
+function deleteExpense(id) {
+  if(!confirm('Uitgave verwijderen?')) return;
+  state.expenses=(state.expenses||[]).filter(e=>e.id!==id);
+  saveState(); renderBudget(); toast('Uitgave verwijderd');
+}
+
+// ─── INIT ────────────────────────────────────────────
+function init() {
+  loadState();
+  initColorPicker();
+  document.getElementById('modal-event').querySelector('button[onclick="openModal(\'modal-event\')"]');
+  document.querySelectorAll('[onclick*="openModal(\'modal-event\')"]').forEach(el=>el.setAttribute('onclick',"openEventModal()"));
+  renderDashboard();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
